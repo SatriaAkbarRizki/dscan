@@ -5,6 +5,7 @@ void showItemActions(
   BuildContext context, {
   VoidCallback? onRename,
   VoidCallback? onDelete,
+  VoidCallback? onShare,
 }) {
   showModalBottomSheet(
     context: context,
@@ -12,7 +13,7 @@ void showItemActions(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (context) => Column(
+    builder: (sheetContext) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
@@ -33,7 +34,7 @@ void showItemActions(
             ).textTheme.labelSmall?.copyWith(fontSize: 12),
           ),
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(sheetContext);
             showRenameDialog(context, onSave: (_) => onRename?.call());
           },
         ),
@@ -42,11 +43,12 @@ void showItemActions(
           title: Text(
             'Share',
             style: Theme.of(
-              context,
+              sheetContext,
             ).textTheme.labelSmall?.copyWith(fontSize: 12),
           ),
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(sheetContext);
+            onShare?.call();
           },
         ),
         ListTile(
@@ -61,7 +63,7 @@ void showItemActions(
             ).textTheme.labelSmall?.copyWith(fontSize: 12, color: Colors.red),
           ),
           onTap: () {
-            Navigator.pop(context);
+            Navigator.pop(sheetContext);
             showDeleteDialog(context, onDelete: onDelete);
           },
         ),

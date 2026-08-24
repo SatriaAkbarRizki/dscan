@@ -1,3 +1,4 @@
+import 'package:dscan/flow/share_flow.dart' show shareDocumentPdf;
 import 'package:dscan/riverpod/document.dart';
 import 'package:dscan/route/route.dart';
 import 'package:dscan/widget/general/item_scan.dart';
@@ -69,6 +70,7 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                       ),
                       onLongPress: () => showItemActions(
                         context,
+                        onShare: () => shareDocumentPdf(context, ref, doc),
                         onRename: () => showRenameDialog(
                           context,
                           initialName: doc.name,

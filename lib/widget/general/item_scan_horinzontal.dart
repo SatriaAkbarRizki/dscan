@@ -6,6 +6,7 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
   final String subtitle;
   final String badge;
   final String? imagePath;
+  final bool selected;
 
   const ItemScanGeneralHorizontal({
     super.key,
@@ -13,6 +14,7 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
     required this.subtitle,
     this.badge = '',
     this.imagePath,
+    this.selected = false,
   });
 
   @override
@@ -20,7 +22,21 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
     return Column(
       children: [
         Card(
-          child: Row(
+          color: selected
+              ? Theme.of(context).primaryColor.withValues(alpha: 0.08)
+              : null,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: selected
+                  ? Theme.of(context).primaryColor
+                  : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Stack(
+            children: [
+              Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
@@ -58,6 +74,24 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (selected)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).primaryColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               Padding(
@@ -79,6 +113,8 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
                   ],
                 ),
               ),
+            ],
+          ),
             ],
           ),
         ),

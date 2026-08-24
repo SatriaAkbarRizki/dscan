@@ -1,3 +1,4 @@
+import 'package:dscan/flow/share_flow.dart' show shareDocumentPdf;
 import 'package:dscan/riverpod/document.dart';
 import 'package:dscan/riverpod/navbar.dart';
 import 'package:dscan/route/route.dart';
@@ -86,6 +87,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         onLongPress: () => showItemActions(
                           context,
+                          onShare: () => shareDocumentPdf(context, ref, doc),
                           onRename: () =>
                               _showRename(context, ref, doc.id!, doc.name),
                           onDelete: () => ref
