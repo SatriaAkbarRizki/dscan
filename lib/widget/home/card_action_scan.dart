@@ -1,4 +1,5 @@
-import 'package:dscan/riverpod/image.dart';
+import 'package:dscan/flow/scan_flow.dart' show runScan;
+import 'package:dscan/riverpod/document.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
@@ -8,7 +9,6 @@ class CardActionScanHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final providerImage = ref.watch(imageRiverpod.notifier);
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
@@ -20,13 +20,10 @@ class CardActionScanHome extends ConsumerWidget {
       ),
       itemCount: 2,
       itemBuilder: (context, index) {
+        final source =
+            index == 0 ? ScanSource.gallery : ScanSource.camera;
         return GestureDetector(
-          onTap: () {
-            if (index == 0) {
-              providerImage.pickImageGallery();
-            }
-            providerImage.pickImageCamera();
-          },
+          onTap: () => runScan(context, ref, source),
           child: Card(
             elevation: 2,
             child: SizedBox(

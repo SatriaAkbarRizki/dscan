@@ -1,7 +1,19 @@
+import 'package:dscan/widget/general/scan_thumbnail.dart';
 import 'package:flutter/material.dart';
 
 class ItemScanGeneralHorizontal extends StatelessWidget {
-  const ItemScanGeneralHorizontal({super.key});
+  final String title;
+  final String subtitle;
+  final String badge;
+  final String? imagePath;
+
+  const ItemScanGeneralHorizontal({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.badge = '',
+    this.imagePath,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -13,24 +25,19 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  Container(
-                    width: 100,
-                    height: 120,
-                    decoration: const BoxDecoration(
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                        bottomLeft: Radius.circular(12),
-                      ),
-                      image: DecorationImage(
-                        image: AssetImage(
-                          'assets/images/museums-victoria-SE5wx-EmRLo-unsplash.jpg',
-                        ),
-                        fit: BoxFit.cover,
-                      ),
+                  ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(12),
+                      bottomLeft: Radius.circular(12),
+                    ),
+                    child: ScanThumbnail(
+                      imagePath: imagePath,
+                      width: 100,
+                      height: 120,
                     ),
                   ),
                   Visibility(
-                    visible: true,
+                    visible: badge.isNotEmpty,
                     child: Positioned(
                       top: 8,
                       right: 8,
@@ -44,7 +51,7 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          "3 pages",
+                          badge,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
@@ -61,11 +68,12 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
                   spacing: 5,
                   children: [
                     Text(
-                      "Invoice_Q3.pdf",
+                      title,
                       style: Theme.of(context).textTheme.labelMedium,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      "Today",
+                      subtitle,
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ],

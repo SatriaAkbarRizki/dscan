@@ -1,13 +1,20 @@
-import 'package:dscan/nav/navbar.dart';
+import 'package:dscan/riverpod/document.dart' show databaseProvider;
 import 'package:dscan/route/route.dart';
-import 'package:dscan/screen/home.dart';
+import 'package:dscan/service/database_service.dart';
 import 'package:dscan/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(ProviderScope(child: const MainApp()));
+  final databaseService = DatabaseService();
+  await databaseService.init();
+  runApp(
+    ProviderScope(
+      overrides: [databaseProvider.overrideWithValue(databaseService)],
+      child: const MainApp(),
+    ),
+  );
 }
 
 class MainApp extends StatelessWidget {

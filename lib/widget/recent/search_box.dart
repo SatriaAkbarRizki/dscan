@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class SearchBoxRecent extends StatelessWidget {
-  const SearchBoxRecent({super.key});
+  final ValueChanged<String>? onChanged;
+
+  const SearchBoxRecent({super.key, this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -19,9 +21,16 @@ class SearchBoxRecent extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Icon(Icons.search),
-            Text(
-              "Seacrh recent scans",
-              style: Theme.of(context).textTheme.labelMedium,
+            Expanded(
+              child: TextField(
+                onChanged: onChanged,
+                style: Theme.of(context).textTheme.labelMedium,
+                decoration: InputDecoration(
+                  hintText: "Search recent scans",
+                  hintStyle: Theme.of(context).textTheme.labelMedium,
+                  border: InputBorder.none,
+                ),
+              ),
             ),
           ],
         ),

@@ -1,7 +1,19 @@
+import 'package:dscan/widget/general/scan_thumbnail.dart';
 import 'package:flutter/material.dart';
 
 class ItemScanGeneral extends StatelessWidget {
-  const ItemScanGeneral({super.key});
+  final String title;
+  final String subtitle;
+  final int pageCount;
+  final String? imagePath;
+
+  const ItemScanGeneral({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.pageCount = 0,
+    this.imagePath,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -13,16 +25,15 @@ class ItemScanGeneral extends StatelessWidget {
           children: [
             Stack(
               children: [
-                Container(
-                  height: 180,
-                  width: 180,
-                  decoration: const BoxDecoration(
-                    image: DecorationImage(
-                      image: AssetImage(
-                        'assets/images/museums-victoria-SE5wx-EmRLo-unsplash.jpg',
-                      ),
-                      fit: BoxFit.cover,
-                    ),
+                ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(12),
+                    topRight: Radius.circular(12),
+                  ),
+                  child: ScanThumbnail(
+                    imagePath: imagePath,
+                    width: 180,
+                    height: 180,
                   ),
                 ),
                 Visibility(
@@ -40,7 +51,7 @@ class ItemScanGeneral extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        "3 pages",
+                        "$pageCount pages",
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -58,11 +69,12 @@ class ItemScanGeneral extends StatelessWidget {
                 spacing: 5,
                 children: [
                   Text(
-                    "Invoice_Q3.pdf",
+                    title,
                     style: Theme.of(context).textTheme.labelMedium,
+                    overflow: TextOverflow.ellipsis,
                   ),
 
-                  Text("Today", style: Theme.of(context).textTheme.labelSmall),
+                  Text(subtitle, style: Theme.of(context).textTheme.labelSmall),
                 ],
               ),
             ),

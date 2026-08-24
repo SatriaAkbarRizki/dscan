@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
-void showItemActions(BuildContext context) {
+void showItemActions(
+  BuildContext context, {
+  VoidCallback? onRename,
+  VoidCallback? onDelete,
+}) {
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.white,
@@ -29,8 +33,8 @@ void showItemActions(BuildContext context) {
             ).textTheme.labelSmall?.copyWith(fontSize: 12),
           ),
           onTap: () {
-            // Navigator.pop(context);
-            showRenameDialog(context);
+            Navigator.pop(context);
+            showRenameDialog(context, onSave: (_) => onRename?.call());
           },
         ),
         ListTile(
@@ -57,7 +61,8 @@ void showItemActions(BuildContext context) {
             ).textTheme.labelSmall?.copyWith(fontSize: 12, color: Colors.red),
           ),
           onTap: () {
-            showDeleteDialog(context);
+            Navigator.pop(context);
+            showDeleteDialog(context, onDelete: onDelete);
           },
         ),
         const SizedBox(height: 8),
@@ -66,13 +71,18 @@ void showItemActions(BuildContext context) {
   );
 }
 
-void showRenameDialog(BuildContext context) {
-  final TextEditingController renameController = TextEditingController();
+void showRenameDialog(
+  BuildContext context, {
+  String initialName = '',
+  ValueChanged<String>? onSave,
+}) {
+  final TextEditingController renameController =
+      TextEditingController(text: initialName);
 
   showDialog(
     context: context,
 
-    builder: (_) => AlertDialog(
+    builder: (dialogContext) => AlertDialog(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       title: Text(
         'Rename Document',
@@ -81,7 +91,7 @@ void showRenameDialog(BuildContext context) {
 
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(dialogContext),
           child: Text(
             'Cancel',
             style: Theme.of(
@@ -91,7 +101,8 @@ void showRenameDialog(BuildContext context) {
         ),
         TextButton(
           onPressed: () {
-            Navigator.pop(context);
+            Navigator.pop(dialogContext);
+            onSave?.call(renameController.text);
           },
           child: Text(
             'Save',
@@ -131,11 +142,11 @@ void showRenameDialog(BuildContext context) {
   );
 }
 
-void showDeleteDialog(BuildContext context) {
+void showDeleteDialog(BuildContext context, {VoidCallback? onDelete}) {
   showDialog(
     context: context,
 
-    builder: (_) => AlertDialog(
+    builder: (dialogContext) => AlertDialog(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       title: Text(
         'Are you sure?',
@@ -158,7 +169,7 @@ void showDeleteDialog(BuildContext context) {
 
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(dialogContext),
           child: Text(
             'Cancel',
             style: Theme.of(
@@ -168,7 +179,8 @@ void showDeleteDialog(BuildContext context) {
         ),
         TextButton(
           onPressed: () {
-            Navigator.pop(context);
+            Navigator.pop(dialogContext);
+            onDelete?.call();
           },
           style: ButtonStyle(
             overlayColor: WidgetStatePropertyAll(const Color(0xffffe5d9)),
@@ -182,6 +194,49 @@ void showDeleteDialog(BuildContext context) {
         ),
       ],
 
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20.0)),
+      ),
+    ),
+  );
+}
+
+Future<bool?> showScanAgainDialog(BuildContext context) {
+  return showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      title: Text(
+        'Scanning successful!',
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+      content: Text(
+        'Document saved. Do you want to scan again? '
+        'New pages will be added to this document.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(
+            'No, done',
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(fontSize: 12),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(
+            'Yes, scan again',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 12,
+              color: Theme.of(context).primaryColor,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(20.0)),
       ),

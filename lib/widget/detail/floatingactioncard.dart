@@ -8,6 +8,7 @@ class FloatingActionCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const FloatingActionCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
