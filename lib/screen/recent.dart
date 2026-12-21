@@ -21,9 +21,12 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
   @override
   Widget build(BuildContext context) {
     final documents = ref.watch(documentRiverpod);
-    final filtered = documents
-        .where((doc) => doc.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
+    final query = _query.trim().toLowerCase();
+    final filtered = query.isEmpty
+        ? documents
+        : documents
+            .where((doc) => doc.name.toLowerCase().contains(query))
+            .toList();
 
     return Padding(
       padding: EdgeInsets.all(12),
@@ -43,9 +46,9 @@ class _RecentScreenState extends ConsumerState<RecentScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    _query.isEmpty
+                    query.isEmpty
                         ? 'No scans yet. Start with Image or Camera Scan!'
-                        : 'No documents match "$_query".',
+                        : 'No documents match "${_query.trim()}".',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),

@@ -38,7 +38,7 @@ class CardActionScanHome extends ConsumerWidget {
                     height: 90,
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
-                      color: Colors.blue,
+                      color: Theme.of(context).primaryColor,
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Padding(

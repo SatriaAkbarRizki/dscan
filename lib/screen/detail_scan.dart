@@ -46,9 +46,29 @@ class _DetailScanState extends ConsumerState<DetailScan> {
     if (mounted) setState(() => _selectedPages.clear());
   }
 
+  void _deleteSelected(DocumentModel doc) {
+    if (_selectedPages.isEmpty) return;
+    final selected = Set<int>.of(_selectedPages);
+    final deleteAll = selected.length >= doc.pages.length;
+    showDeleteDialog(
+      context,
+      message: 'Delete ${selected.length} selected '
+          'page${selected.length > 1 ? 's' : ''}?',
+      onDelete: () async {
+        await ref
+            .read(documentRiverpod.notifier)
+            .deletePages(doc.id!, selected);
+        if (!mounted) return;
+        setState(() => _selectedPages.clear());
+        if (deleteAll) Navigator.of(context).pop();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     bool isExpanded = ref.watch(actionButtonDetailRiverpod);
+    ref.watch(documentRiverpod);
     final documentId = ModalRoute.of(context)?.settings.arguments;
     final doc = ref.watch(documentRiverpod.notifier).byId(
           documentId is int ? documentId : null,
@@ -64,7 +84,12 @@ class _DetailScanState extends ConsumerState<DetailScan> {
         ),
         titleSpacing: 0,
         actions: [
-          if (doc != null && _selectedPages.isNotEmpty)
+          if (doc != null && _selectedPages.isNotEmpty) ...[
+            IconButton(
+              tooltip: 'Delete selected pages',
+              onPressed: () => _deleteSelected(doc),
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+            ),
             IconButton(
               tooltip: 'Share selected as PDF',
               onPressed: () => _shareSelected(doc),
@@ -73,6 +98,7 @@ class _DetailScanState extends ConsumerState<DetailScan> {
                 child: const Icon(Icons.picture_as_pdf_outlined),
               ),
             ),
+          ],
         ],
       ),
       body: Padding(
@@ -93,22 +119,7 @@ class _DetailScanState extends ConsumerState<DetailScan> {
                   final page = doc.pages[index];
                   return GestureDetector(
                     onTap: () => _togglePage(page.pageNumber),
-                    onLongPress: () => showItemActions(
-                      context,
-                      onRename: () => showRenameDialog(
-                        context,
-                        initialName: doc.name,
-                        onSave: (name) => ref
-                            .read(documentRiverpod.notifier)
-                            .renameDocument(doc.id!, name),
-                      ),
-                      onDelete: () async {
-                        await ref
-                            .read(documentRiverpod.notifier)
-                            .deleteDocument(doc.id!);
-                        if (context.mounted) Navigator.of(context).pop();
-                      },
-                    ),
+                    onLongPress: () => _togglePage(page.pageNumber),
                     child: ItemScanGeneralHorizontal(
                       title: 'Page ${page.pageNumber}',
                       subtitle: formatScanDate(page.createdAt),

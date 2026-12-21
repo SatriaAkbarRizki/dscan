@@ -130,6 +130,62 @@ class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
     state = [...state]..removeWhere((doc) => doc.id == id);
   }
 
+  Future<void> deletePages(int rootId, Set<int> pageNumbers) async {
+    final doc = byId(rootId);
+    if (doc == null || pageNumbers.isEmpty) return;
+
+    final removed = doc.pages
+        .where((page) => pageNumbers.contains(page.pageNumber))
+        .toList();
+    if (removed.isEmpty) return;
+
+    final remaining = doc.pages
+        .where((page) => !pageNumbers.contains(page.pageNumber))
+        .toList();
+
+    for (final page in removed) {
+      try {
+        final file = File(page.path);
+        if (file.existsSync()) file.deleteSync();
+      } catch (e) {
+        ConfigGeneral.logger.w('Could not delete page file ${page.path}: $e');
+      }
+    }
+
+    if (remaining.isEmpty) {
+      await deleteDocument(rootId);
+      return;
+    }
+
+    final pages = <DocumentPageModel>[];
+    for (var i = 0; i < remaining.length; i++) {
+      final page = remaining[i];
+      pages.add(
+        DocumentPageModel(
+          id: page.id,
+          documentId: page.documentId,
+          path: page.path,
+          pageNumber: i + 1,
+          createdAt: page.createdAt,
+        ),
+      );
+    }
+
+    final updated = DocumentModel(
+      id: doc.id,
+      name: doc.name,
+      path: pages.first.path,
+      createdAt: doc.createdAt,
+      pages: pages,
+    );
+    await _db.saveDocument(updated);
+    state = [for (final d in state) d.id == rootId ? updated : d];
+
+    ConfigGeneral.logger.d(
+      'Deleted ${removed.length} page(s) from ${updated.name} (${pages.length} remaining)',
+    );
+  }
+
   String defaultName(ScanSource source, DateTime createdAt) =>
       '${source == ScanSource.camera ? 'CameraScan' : 'ImageScan'}'
       '_${createdAt.year}${_twoDigits(createdAt.month)}${_twoDigits(createdAt.day)}'

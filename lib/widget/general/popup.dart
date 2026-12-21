@@ -25,48 +25,55 @@ void showItemActions(
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        ListTile(
-          leading: SvgPicture.asset('assets/icons/icon-edit.svg'),
-          title: Text(
-            'Rename',
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(fontSize: 12),
+        if (onRename != null)
+          ListTile(
+            leading: SvgPicture.asset('assets/icons/icon-edit.svg'),
+            title: Text(
+              'Rename',
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(fontSize: 12),
+            ),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              onRename.call();
+            },
           ),
-          onTap: () {
-            Navigator.pop(sheetContext);
-            showRenameDialog(context, onSave: (_) => onRename?.call());
-          },
-        ),
-        ListTile(
-          leading: SvgPicture.asset('assets/icons/icon-share.svg'),
-          title: Text(
-            'Share',
-            style: Theme.of(
-              sheetContext,
-            ).textTheme.labelSmall?.copyWith(fontSize: 12),
+        if (onRename != null && (onShare != null || onDelete != null))
+          Divider(height: 1, indent: 16, endIndent: 16),
+        if (onShare != null)
+          ListTile(
+            leading: SvgPicture.asset('assets/icons/icon-share.svg'),
+            title: Text(
+              'Share',
+              style: Theme.of(
+                sheetContext,
+              ).textTheme.labelSmall?.copyWith(fontSize: 12),
+            ),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              onShare.call();
+            },
           ),
-          onTap: () {
-            Navigator.pop(sheetContext);
-            onShare?.call();
-          },
-        ),
-        ListTile(
-          leading: SvgPicture.asset(
-            'assets/icons/icon-remove.svg',
-            colorFilter: ColorFilter.mode(Colors.red, BlendMode.srcIn),
+        if (onShare != null && onDelete != null)
+          Divider(height: 1, indent: 16, endIndent: 16),
+        if (onDelete != null)
+          ListTile(
+            leading: SvgPicture.asset(
+              'assets/icons/icon-remove.svg',
+              colorFilter: ColorFilter.mode(Colors.red, BlendMode.srcIn),
+            ),
+            title: Text(
+              'Delete',
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(fontSize: 12, color: Colors.red),
+            ),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              showDeleteDialog(context, onDelete: onDelete);
+            },
           ),
-          title: Text(
-            'Delete',
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(fontSize: 12, color: Colors.red),
-          ),
-          onTap: () {
-            Navigator.pop(sheetContext);
-            showDeleteDialog(context, onDelete: onDelete);
-          },
-        ),
         const SizedBox(height: 8),
       ],
     ),
@@ -144,7 +151,11 @@ void showRenameDialog(
   );
 }
 
-void showDeleteDialog(BuildContext context, {VoidCallback? onDelete}) {
+void showDeleteDialog(
+  BuildContext context, {
+  VoidCallback? onDelete,
+  String message = 'Delete document scan',
+}) {
   showDialog(
     context: context,
 
@@ -160,7 +171,7 @@ void showDeleteDialog(BuildContext context, {VoidCallback? onDelete}) {
           return SizedBox(
             width: 500,
             child: Text(
-              'Delete document scan',
+              message,
               style: Theme.of(
                 context,
               ).textTheme.labelSmall?.copyWith(fontSize: 12),

@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
 class MyTheme {
-  final lightTheme = ThemeData(
+  final Color primaryColor;
+
+  const MyTheme({this.primaryColor = const Color(0xFF0277BD)});
+
+  ThemeData get lightTheme => ThemeData(
     scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: Colors.lightBlue[800],
-    textTheme: TextTheme(
+    primaryColor: primaryColor,
+    colorScheme: ColorScheme.light(primary: primaryColor),
+    textTheme: const TextTheme(
       titleMedium: TextStyle(
         fontWeight: FontWeight.w900,
         fontFamily: 'Poppins',
@@ -23,22 +28,19 @@ class MyTheme {
       labelSmall: TextStyle(fontFamily: 'Poppins', fontSize: 10),
       bodySmall: TextStyle(fontFamily: 'Poppins', fontSize: 10, height: 1.5),
     ),
-
-    cardTheme: CardThemeData(color: Colors.white),
+    cardTheme: const CardThemeData(color: Colors.white),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: const Color(0xFFF8F9FA),
       elevation: 5,
       height: 60,
-      overlayColor: WidgetStatePropertyAll(Colors.lightBlue[50]),
-
-      labelPadding: EdgeInsets.all(0),
+      overlayColor: WidgetStatePropertyAll(primaryColor.withValues(alpha: 0.1)),
+      labelPadding: const EdgeInsets.all(0),
       shadowColor: Colors.grey,
-      indicatorColor: Colors.lightBlue[800],
+      indicatorColor: primaryColor,
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
       ),
       labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
           return const TextStyle(
@@ -56,10 +58,11 @@ class MyTheme {
         return const IconThemeData(color: Color(0xFF64748B), size: 22);
       }),
     ),
-
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        overlayColor: WidgetStatePropertyAll(const Color(0xffedf6f9)),
+        overlayColor: WidgetStatePropertyAll(
+          primaryColor.withValues(alpha: 0.08),
+        ),
       ),
     ),
   );

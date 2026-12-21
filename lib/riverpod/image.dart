@@ -1,16 +1,21 @@
 import 'package:dscan/config/config.dart';
+import 'package:dscan/model/scan_settings.dart';
 import 'package:dscan/riverpod/document.dart';
+import 'package:dscan/service/image_quality_service.dart';
+import 'package:dscan/riverpod/settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_doc_scanner/flutter_doc_scanner.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:image_picker/image_picker.dart';
 
 final imageRiverpod =
-    StateNotifierProvider<ImageRiverpod, List<String>>((ref) => ImageRiverpod());
+    StateNotifierProvider<ImageRiverpod, List<String>>((ref) => ImageRiverpod(ref));
 
 class ImageRiverpod extends StateNotifier<List<String>> {
-  ImageRiverpod() : super(const []);
+  ImageRiverpod(this._ref) : super(const []);
 
+  final Ref _ref;
   final picker = ImagePicker();
 
   Future<List<String>> pickImageGallery({bool multiple = true}) async {
@@ -30,10 +35,20 @@ class ImageRiverpod extends StateNotifier<List<String>> {
   }
 
   Future<List<String>> scanCameraDocument() async {
+    final settings = _ref.read(scanSettingsProvider);
     dynamic result;
     try {
-      result = await FlutterDocScanner().getScannedDocumentAsImages(page: 20);
+      result = await FlutterDocScanner().getScannedDocumentAsImages(
+        page: 20,
+        imageFormat: ImageFormat.jpeg,
+        quality: settings.quality.pluginQuality,
+        useAutomaticSinglePictureProcessing: settings.autoCapture,
+      );
     } on PlatformException catch (e) {
+      ConfigGeneral.logger.e('Camera scan failed: $e');
+      state = const [];
+      return state;
+    } on DocScanException catch (e) {
       ConfigGeneral.logger.e('Camera scan failed: $e');
       state = const [];
       return state;
@@ -44,8 +59,18 @@ class ImageRiverpod extends StateNotifier<List<String>> {
     return state;
   }
 
-  Future<List<String>> resolve(ScanSource source) =>
-      source == ScanSource.gallery ? pickImageGallery() : scanCameraDocument();
+  Future<List<String>> resolve(ScanSource source) async {
+    final settings = _ref.read(scanSettingsProvider);
+    final paths = source == ScanSource.gallery
+        ? await pickImageGallery()
+        : await scanCameraDocument();
+
+    final processed = await _ref
+        .read(imageQualityServiceProvider)
+        .applyAll(paths, settings.quality);
+    state = processed;
+    return processed;
+  }
 
   List<String> _extractImagePaths(dynamic result) {
     final rawValues = <dynamic>[];
