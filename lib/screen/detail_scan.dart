@@ -33,18 +33,34 @@ class _DetailScanState extends ConsumerState<DetailScan> {
       _routeAnimation?.removeStatusListener(_handleRouteStatus);
       _route = route;
       _routeAnimation = route?.animation;
-      if (_routeAnimation == null ||
-          _routeAnimation!.status == AnimationStatus.completed) {
+      if (_routeAnimation == null) {
         _showDock = true;
       } else {
         _routeAnimation!.addStatusListener(_handleRouteStatus);
+        if (_routeAnimation!.status == AnimationStatus.completed) {
+          _showDock = true;
+        }
       }
     }
   }
 
   void _handleRouteStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed && mounted && !_showDock) {
-      setState(() => _showDock = true);
+    if (!mounted) return;
+    if (status == AnimationStatus.reverse ||
+        status == AnimationStatus.dismissed) {
+      if (_showDock) {
+        setState(() => _showDock = false);
+      }
+      return;
+    }
+    if (status == AnimationStatus.completed && !_showDock) {
+      Future.delayed(const Duration(milliseconds: 80), () {
+        if (mounted &&
+            !_showDock &&
+            _routeAnimation?.status == AnimationStatus.completed) {
+          setState(() => _showDock = true);
+        }
+      });
     }
   }
 
@@ -62,6 +78,17 @@ class _DetailScanState extends ConsumerState<DetailScan> {
         _selectedPages.add(pageNumber);
       }
     });
+  }
+
+  Future<void> _exportAll(DocumentModel doc) async {
+    final pages = [...doc.pages]
+      ..sort((a, b) => a.pageNumber.compareTo(b.pageNumber));
+    await sharePagesAsPdf(
+      context,
+      ref,
+      doc.name,
+      pages.map((page) => page.path).toList(),
+    );
   }
 
   Future<void> _shareSelected(DocumentModel doc) async {
@@ -121,6 +148,7 @@ class _DetailScanState extends ConsumerState<DetailScan> {
             selectedCount: _selectedPages.length,
             onDelete: doc == null ? null : () => _deleteSelected(doc),
             onShare: doc == null ? null : () => _shareSelected(doc),
+            onExport: doc == null ? null : () => _exportAll(doc),
           ),
           Expanded(
             child: doc == null || doc.pages.isEmpty
@@ -134,105 +162,149 @@ class _DetailScanState extends ConsumerState<DetailScan> {
                       ),
                     ),
                   )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: cs.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: cs.outlineVariant),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.folder_open,
-                                size: 20,
-                                color: cs.primary,
+                : LayoutBuilder(
+                    builder: (context, viewportConstraints) {
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: cs.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: cs.outlineVariant),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Scanning again adds pages inside this document folder without creating a new folder.',
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(color: cs.onSurfaceVariant),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final itemWidth = (constraints.maxWidth - 12) / 2;
-                            final itemHeight = itemWidth / 0.64;
-                            return Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                for (final page in doc.pages)
-                                  SizedBox(
-                                    width: itemWidth,
-                                    height: itemHeight,
-                                    child: GestureDetector(
-                                      onTap: () => _togglePage(page.pageNumber),
-                                      onLongPress: () =>
-                                          _togglePage(page.pageNumber),
-                                      child: ItemScanGeneralHorizontal(
-                                        title: 'Page ${page.pageNumber}',
-                                        subtitle: quality.dpiLabel,
-                                        badge: 'Page ${page.pageNumber}',
-                                        imagePath: page.path,
-                                        selected: _selectedPages.contains(
-                                          page.pageNumber,
-                                        ),
-                                        heroTag: doc.id != null
-                                            ? documentPageHeroTag(
-                                                doc.id!,
-                                                page.pageNumber,
-                                              )
-                                            : null,
-                                      ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.folder_open,
+                                    size: 20,
+                                    color: cs.primary,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Scanning again adds pages inside this document folder without creating a new folder.',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: cs.onSurfaceVariant,
+                                          ),
                                     ),
                                   ),
-                              ],
-                            );
-                          },
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final itemWidth =
+                                    (constraints.maxWidth - 12) / 2;
+                                final itemHeight = itemWidth / 0.64;
+                                final availableHeight =
+                                    viewportConstraints.maxHeight - 200;
+                                final visibleRows =
+                                    (availableHeight / (itemHeight + 12))
+                                        .ceil()
+                                        .clamp(1, 10);
+                                final heroLimit = visibleRows * 2;
+
+                                return Wrap(
+                                  spacing: 12,
+                                  runSpacing: 12,
+                                  children: [
+                                    for (
+                                      var index = 0;
+                                      index < doc.pages.length;
+                                      index++
+                                    )
+                                      SizedBox(
+                                        width: itemWidth,
+                                        height: itemHeight,
+                                        child: GestureDetector(
+                                          onTap: () => _togglePage(
+                                            doc.pages[index].pageNumber,
+                                          ),
+                                          onLongPress: () => _togglePage(
+                                            doc.pages[index].pageNumber,
+                                          ),
+                                          child: ItemScanGeneralHorizontal(
+                                            title:
+                                                'Page ${doc.pages[index].pageNumber}',
+                                            subtitle: quality.dpiLabel,
+                                            badge:
+                                                'Page ${doc.pages[index].pageNumber}',
+                                            imagePath: doc.pages[index].path,
+                                            selected: _selectedPages.contains(
+                                              doc.pages[index].pageNumber,
+                                            ),
+                                            heroTag:
+                                                index < heroLimit &&
+                                                    doc.id != null
+                                                ? documentPageHeroTag(
+                                                    doc.id!,
+                                                    doc.pages[index].pageNumber,
+                                                  )
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
           ),
-          if (doc != null && _showDock)
-            TweenAnimationBuilder<double>(
-              key: const ValueKey('scan-again-dock'),
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOut,
-              builder: (context, value, child) => Opacity(
-                opacity: value,
-                child: Transform.translate(
-                  offset: Offset(0, (1 - value) * 24),
-                  child: child,
+          if (doc != null)
+            IgnorePointer(
+              ignoring: !_showDock,
+              child: AnimatedOpacity(
+                opacity: _showDock ? 1 : 0,
+                duration: _showDock
+                    ? const Duration(milliseconds: 260)
+                    : Duration.zero,
+                curve: Curves.easeOut,
+                child: AnimatedSlide(
+                  offset: _showDock ? Offset.zero : const Offset(0, 0.15),
+                  duration: _showDock
+                      ? const Duration(milliseconds: 280)
+                      : Duration.zero,
+                  curve: Curves.easeOut,
+                  child: _ScanAgainDock(
+                    expanded: isExpanded,
+                    onToggle: () {
+                      ref.read(actionButtonDetailRiverpod.notifier).state =
+                          !isExpanded;
+                    },
+                    onCamera: () {
+                      ref.read(actionButtonDetailRiverpod.notifier).state =
+                          false;
+                      runScan(
+                        context,
+                        ref,
+                        ScanSource.camera,
+                        documentId: doc.id,
+                      );
+                    },
+                    onImage: () {
+                      ref.read(actionButtonDetailRiverpod.notifier).state =
+                          false;
+                      runScan(
+                        context,
+                        ref,
+                        ScanSource.gallery,
+                        documentId: doc.id,
+                      );
+                    },
+                  ),
                 ),
-              ),
-              child: _ScanAgainDock(
-                expanded: isExpanded,
-                onToggle: () {
-                  ref.read(actionButtonDetailRiverpod.notifier).state =
-                      !isExpanded;
-                },
-                onCamera: () {
-                  ref.read(actionButtonDetailRiverpod.notifier).state = false;
-                  runScan(context, ref, ScanSource.camera, documentId: doc.id);
-                },
-                onImage: () {
-                  ref.read(actionButtonDetailRiverpod.notifier).state = false;
-                  runScan(context, ref, ScanSource.gallery, documentId: doc.id);
-                },
               ),
             ),
         ],
@@ -246,12 +318,14 @@ class _DetailHeader extends StatelessWidget {
   final int selectedCount;
   final VoidCallback? onDelete;
   final VoidCallback? onShare;
+  final VoidCallback? onExport;
 
   const _DetailHeader({
     required this.doc,
     required this.selectedCount,
     required this.onDelete,
     required this.onShare,
+    required this.onExport,
   });
 
   @override
@@ -343,14 +417,14 @@ class _DetailHeader extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => Navigator.of(context).maybePop(),
+                    onTap: onExport,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
                       ),
                       child: Text(
-                        'Done',
+                        'Export',
                         style: textTheme.labelLarge?.copyWith(
                           color: cs.primary,
                         ),
@@ -402,10 +476,7 @@ class _ScanAgainDock extends StatelessWidget {
                 switchOutCurve: Curves.easeIn,
                 layoutBuilder: (currentChild, previousChildren) => Stack(
                   alignment: Alignment.topCenter,
-                  children: [
-                    ...previousChildren,
-                    ?currentChild,
-                  ],
+                  children: [...previousChildren, ?currentChild],
                 ),
                 transitionBuilder: (child, animation) => FadeTransition(
                   opacity: animation,
