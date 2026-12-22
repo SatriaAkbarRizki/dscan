@@ -2,6 +2,26 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+String documentPageHeroTag(int documentId, int pageNumber) =>
+    'document-page-hero-$documentId-$pageNumber';
+
+Widget scanHeroFlightShuttle(
+  BuildContext context,
+  Animation<double> animation,
+  HeroFlightDirection flightDirection,
+  BuildContext fromHeroContext,
+  BuildContext toHeroContext,
+  String? imagePath,
+) {
+  return Material(
+    color: Colors.transparent,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: ScanThumbnail(imagePath: imagePath, height: 100),
+    ),
+  );
+}
+
 class ScanThumbnail extends StatelessWidget {
   final String? imagePath;
   final double? width;
@@ -32,10 +52,10 @@ class ScanThumbnail extends StatelessWidget {
   }
 
   Widget _fallback(BuildContext context) => Icon(
-        Icons.description_outlined,
-        size: 32,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      );
+    Icons.description_outlined,
+    size: 32,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
 }
 
 String formatScanDate(DateTime date) {

@@ -211,6 +211,8 @@ class _FolderCard extends StatelessWidget {
             subtitle: formatScanDate(doc.createdAt),
             pageCount: doc.pages.length,
             imagePath: doc.path,
+            heroDocumentId: doc.id,
+            heroPagePaths: doc.pages.map((page) => page.path).toList(),
           ),
         ),
       ),

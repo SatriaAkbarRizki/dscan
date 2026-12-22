@@ -7,6 +7,8 @@ import 'package:dscan/riverpod/general.dart';
 import 'package:dscan/riverpod/settings.dart';
 import 'package:dscan/widget/general/item_scan_horinzontal.dart';
 import 'package:dscan/widget/general/popup.dart';
+import 'package:dscan/widget/general/scan_thumbnail.dart'
+    show documentPageHeroTag;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,6 +21,38 @@ class DetailScan extends ConsumerStatefulWidget {
 
 class _DetailScanState extends ConsumerState<DetailScan> {
   final Set<int> _selectedPages = {};
+  bool _showDock = false;
+  ModalRoute<dynamic>? _route;
+  Animation<double>? _routeAnimation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (!identical(route, _route)) {
+      _routeAnimation?.removeStatusListener(_handleRouteStatus);
+      _route = route;
+      _routeAnimation = route?.animation;
+      if (_routeAnimation == null ||
+          _routeAnimation!.status == AnimationStatus.completed) {
+        _showDock = true;
+      } else {
+        _routeAnimation!.addStatusListener(_handleRouteStatus);
+      }
+    }
+  }
+
+  void _handleRouteStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted && !_showDock) {
+      setState(() => _showDock = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _routeAnimation?.removeStatusListener(_handleRouteStatus);
+    super.dispose();
+  }
 
   void _togglePage(int pageNumber) {
     setState(() {
@@ -131,31 +165,40 @@ class _DetailScanState extends ConsumerState<DetailScan> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        GridView.builder(
-                          physics: const NeverScrollableScrollPhysics(),
-                          shrinkWrap: true,
-                          itemCount: doc.pages.length,
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                                childAspectRatio: 0.64,
-                              ),
-                          itemBuilder: (context, index) {
-                            final page = doc.pages[index];
-                            return GestureDetector(
-                              onTap: () => _togglePage(page.pageNumber),
-                              onLongPress: () => _togglePage(page.pageNumber),
-                              child: ItemScanGeneralHorizontal(
-                                title: 'Page ${page.pageNumber}',
-                                subtitle: quality.dpiLabel,
-                                badge: 'Page ${page.pageNumber}',
-                                imagePath: page.path,
-                                selected: _selectedPages.contains(
-                                  page.pageNumber,
-                                ),
-                              ),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final itemWidth = (constraints.maxWidth - 12) / 2;
+                            final itemHeight = itemWidth / 0.64;
+                            return Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                for (final page in doc.pages)
+                                  SizedBox(
+                                    width: itemWidth,
+                                    height: itemHeight,
+                                    child: GestureDetector(
+                                      onTap: () => _togglePage(page.pageNumber),
+                                      onLongPress: () =>
+                                          _togglePage(page.pageNumber),
+                                      child: ItemScanGeneralHorizontal(
+                                        title: 'Page ${page.pageNumber}',
+                                        subtitle: quality.dpiLabel,
+                                        badge: 'Page ${page.pageNumber}',
+                                        imagePath: page.path,
+                                        selected: _selectedPages.contains(
+                                          page.pageNumber,
+                                        ),
+                                        heroTag: doc.id != null
+                                            ? documentPageHeroTag(
+                                                doc.id!,
+                                                page.pageNumber,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             );
                           },
                         ),
@@ -163,21 +206,34 @@ class _DetailScanState extends ConsumerState<DetailScan> {
                     ),
                   ),
           ),
-          if (doc != null)
-            _ScanAgainDock(
-              expanded: isExpanded,
-              onToggle: () {
-                ref.read(actionButtonDetailRiverpod.notifier).state =
-                    !isExpanded;
-              },
-              onCamera: () {
-                ref.read(actionButtonDetailRiverpod.notifier).state = false;
-                runScan(context, ref, ScanSource.camera, documentId: doc.id);
-              },
-              onImage: () {
-                ref.read(actionButtonDetailRiverpod.notifier).state = false;
-                runScan(context, ref, ScanSource.gallery, documentId: doc.id);
-              },
+          if (doc != null && _showDock)
+            TweenAnimationBuilder<double>(
+              key: const ValueKey('scan-again-dock'),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOut,
+              builder: (context, value, child) => Opacity(
+                opacity: value,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - value) * 24),
+                  child: child,
+                ),
+              ),
+              child: _ScanAgainDock(
+                expanded: isExpanded,
+                onToggle: () {
+                  ref.read(actionButtonDetailRiverpod.notifier).state =
+                      !isExpanded;
+                },
+                onCamera: () {
+                  ref.read(actionButtonDetailRiverpod.notifier).state = false;
+                  runScan(context, ref, ScanSource.camera, documentId: doc.id);
+                },
+                onImage: () {
+                  ref.read(actionButtonDetailRiverpod.notifier).state = false;
+                  runScan(context, ref, ScanSource.gallery, documentId: doc.id);
+                },
+              ),
             ),
         ],
       ),
@@ -340,28 +396,53 @@ class _ScanAgainDock extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (expanded) ...[
-                Row(
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.topCenter,
                   children: [
-                    Expanded(
-                      child: _ModeButton(
-                        icon: Icons.photo_camera_outlined,
-                        label: 'Camera',
-                        onTap: onCamera,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _ModeButton(
-                        icon: Icons.photo_library_outlined,
-                        label: 'Image',
-                        onTap: onImage,
-                      ),
-                    ),
+                    ...previousChildren,
+                    ?currentChild,
                   ],
                 ),
-                const SizedBox(height: 12),
-              ],
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SizeTransition(
+                    sizeFactor: animation,
+                    axisAlignment: -1,
+                    child: child,
+                  ),
+                ),
+                child: expanded
+                    ? Padding(
+                        key: const ValueKey('scan-mode-picker'),
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _ModeButton(
+                                icon: Icons.photo_camera_outlined,
+                                label: 'Camera',
+                                onTap: onCamera,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _ModeButton(
+                                icon: Icons.photo_library_outlined,
+                                label: 'Image',
+                                onTap: onImage,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(
+                        key: ValueKey('scan-mode-picker-hidden'),
+                      ),
+              ),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(

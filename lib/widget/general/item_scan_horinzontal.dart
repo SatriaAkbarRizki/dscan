@@ -7,6 +7,7 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
   final String badge;
   final String? imagePath;
   final bool selected;
+  final Object? heroTag;
 
   const ItemScanGeneralHorizontal({
     super.key,
@@ -15,6 +16,7 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
     this.badge = '',
     this.imagePath,
     this.selected = false,
+    this.heroTag,
   });
 
   @override
@@ -48,7 +50,29 @@ class ItemScanGeneralHorizontal extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    ScanThumbnail(imagePath: imagePath, height: 100),
+                    if (heroTag != null)
+                      Hero(
+                        tag: heroTag!,
+                        flightShuttleBuilder:
+                            (flightContext, animation, direction, from, to) =>
+                                scanHeroFlightShuttle(
+                                  flightContext,
+                                  animation,
+                                  direction,
+                                  from,
+                                  to,
+                                  imagePath,
+                                ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: ScanThumbnail(
+                            imagePath: imagePath,
+                            height: 100,
+                          ),
+                        ),
+                      )
+                    else
+                      ScanThumbnail(imagePath: imagePath, height: 100),
                     if (selected)
                       Positioned(
                         top: 6,
