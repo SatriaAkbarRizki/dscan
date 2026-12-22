@@ -15,8 +15,9 @@ Future<void> runScan(
   if (paths.isEmpty) return;
 
   if (documentId == null) {
-    final root =
-        await ref.read(documentRiverpod.notifier).createRootDocument(source, paths);
+    final root = await ref
+        .read(documentRiverpod.notifier)
+        .createRootDocument(source, paths);
     if (root == null || !context.mounted) return;
     Navigator.of(context).pushNamed(RouteNav.routeDetail, arguments: root.id);
     documentId = root.id;

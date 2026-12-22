@@ -9,7 +9,7 @@ class DocumentModel {
   final String name;
   final String path;
   final DateTime createdAt;
-  
+
   @JsonKey(defaultValue: [])
   List<DocumentPageModel> pages;
 
@@ -21,6 +21,7 @@ class DocumentModel {
     List<DocumentPageModel>? pages,
   }) : pages = pages ?? [];
 
-  factory DocumentModel.fromJson(Map<String, dynamic> json) => _$DocumentModelFromJson(json);
+  factory DocumentModel.fromJson(Map<String, dynamic> json) =>
+      _$DocumentModelFromJson(json);
   Map<String, dynamic> toJson() => _$DocumentModelToJson(this);
 }

@@ -8,18 +8,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
-final imageQualityServiceProvider =
-    Provider<ImageQualityService>((ref) => ImageQualityService());
+final imageQualityServiceProvider = Provider<ImageQualityService>(
+  (ref) => ImageQualityService(),
+);
 
 const _fileChannel = MethodChannel('dscan/file');
 
 class ImageQualityService {
   /// Returns processed copies of [paths] resized/compressed for [quality].
   /// Files that cannot be read or decoded are returned unchanged.
-  Future<List<String>> applyAll(
-    List<String> paths,
-    ScanQuality quality,
-  ) async {
+  Future<List<String>> applyAll(List<String> paths, ScanQuality quality) async {
     if (paths.isEmpty) return const [];
 
     final processed = <String>[];

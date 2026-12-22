@@ -16,10 +16,11 @@ class ScanThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       width: width,
       height: height,
-      color: Colors.grey[300],
+      color: cs.surfaceContainerHigh,
       child: imagePath == null
           ? _fallback(context)
           : Image.file(
@@ -33,7 +34,7 @@ class ScanThumbnail extends StatelessWidget {
   Widget _fallback(BuildContext context) => Icon(
         Icons.description_outlined,
         size: 32,
-        color: Colors.grey[500],
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       );
 }
 

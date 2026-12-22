@@ -16,8 +16,8 @@ final databaseProvider = Provider<DatabaseService>((ref) {
 
 final documentRiverpod =
     StateNotifierProvider<DocumentRiverpod, List<DocumentModel>>((ref) {
-  return DocumentRiverpod(ref.watch(databaseProvider));
-});
+      return DocumentRiverpod(ref.watch(databaseProvider));
+    });
 
 class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
   final DatabaseService _db;
@@ -70,8 +70,9 @@ class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
     await _db.saveDocument(doc);
     state = [doc, ...state];
 
-    ConfigGeneral.logger
-        .d('Root document saved: ${doc.name} (${doc.pages.length} pages)');
+    ConfigGeneral.logger.d(
+      'Root document saved: ${doc.name} (${doc.pages.length} pages)',
+    );
     return doc;
   }
 
@@ -84,8 +85,11 @@ class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
 
     final now = DateTime.now();
     for (final imagePath in imagePaths) {
-      final savedPath =
-          await persistScanFile(doc.id!, imagePath, doc.pages.length);
+      final savedPath = await persistScanFile(
+        doc.id!,
+        imagePath,
+        doc.pages.length,
+      );
       doc.pages.add(
         DocumentPageModel(
           documentId: doc.id,
@@ -99,8 +103,9 @@ class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
     await _db.saveDocument(doc);
     state = [for (final d in state) d.id == doc.id ? doc : d];
 
-    ConfigGeneral.logger
-        .d('Child pages added to ${doc.name} (${doc.pages.length} total)');
+    ConfigGeneral.logger.d(
+      'Child pages added to ${doc.name} (${doc.pages.length} total)',
+    );
     return doc;
   }
 
@@ -122,7 +127,9 @@ class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
     await _db.deleteDocument(id);
     try {
       final baseDir = await getApplicationDocumentsDirectory();
-      final docDir = Directory('${baseDir.path}/${ConfigGeneral.scanFolderName}/$id');
+      final docDir = Directory(
+        '${baseDir.path}/${ConfigGeneral.scanFolderName}/$id',
+      );
       if (docDir.existsSync()) docDir.deleteSync(recursive: true);
     } catch (e) {
       ConfigGeneral.logger.w('Could not delete scan files: $e');
@@ -191,14 +198,19 @@ class DocumentRiverpod extends StateNotifier<List<DocumentModel>> {
       '_${createdAt.year}${_twoDigits(createdAt.month)}${_twoDigits(createdAt.day)}'
       '_${_twoDigits(createdAt.hour)}${_twoDigits(createdAt.minute)}${_twoDigits(createdAt.second)}';
 
-  Future<String> persistScanFile(int docId, String sourcePath, int index) async {
+  Future<String> persistScanFile(
+    int docId,
+    String sourcePath,
+    int index,
+  ) async {
     try {
       final src = File(sourcePath);
       if (!src.existsSync()) return sourcePath;
 
       final baseDir = await getApplicationDocumentsDirectory();
-      final docDir =
-          Directory('${baseDir.path}/${ConfigGeneral.scanFolderName}/$docId');
+      final docDir = Directory(
+        '${baseDir.path}/${ConfigGeneral.scanFolderName}/$docId',
+      );
       if (!docDir.existsSync()) docDir.createSync(recursive: true);
 
       final ext = sourcePath.toLowerCase().endsWith('.png') ? '.png' : '.jpg';

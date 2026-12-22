@@ -1,7 +1,7 @@
 import 'package:dscan/model/app_theme.dart';
 import 'package:dscan/riverpod/document.dart' show databaseProvider;
 import 'package:dscan/riverpod/settings.dart'
-    show settingsServiceProvider, themeColorProvider;
+    show settingsServiceProvider, themeModeProvider;
 import 'package:dscan/route/route.dart';
 import 'package:dscan/service/database_service.dart';
 import 'package:dscan/service/settings_service.dart';
@@ -31,12 +31,16 @@ class MainApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeColor = ref.watch(themeColorProvider);
+    final appThemeMode = ref.watch(themeModeProvider);
     return MaterialApp(
       initialRoute: '/',
       routes: RouteNav.routeNav,
       debugShowCheckedModeBanner: false,
-      theme: MyTheme(primaryColor: themeColor.color).lightTheme,
+      theme: MyTheme.light,
+      darkTheme: MyTheme.dark,
+      themeMode: appThemeMode == AppThemeMode.dark
+          ? ThemeMode.dark
+          : ThemeMode.light,
     );
   }
 }

@@ -26,20 +26,23 @@ class _SearchBoxRecentState extends State<SearchBoxRecent> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Container(
       width: double.infinity,
-      height: 50,
+      height: 48,
       decoration: BoxDecoration(
-        color: Colors.grey[200],
-        borderRadius: BorderRadius.circular(12),
+        color: cs.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
-          spacing: 10,
-          mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            const Icon(Icons.search),
+            Icon(Icons.search, size: 20, color: cs.onSurfaceVariant),
+            const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _controller,
@@ -47,11 +50,16 @@ class _SearchBoxRecentState extends State<SearchBoxRecent> {
                   widget.onChanged?.call(value);
                   setState(() {});
                 },
-                style: Theme.of(context).textTheme.labelMedium,
+                style: textTheme.bodyMedium?.copyWith(color: cs.onSurface),
+                cursorColor: cs.primary,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: "Search recent scans",
-                  hintStyle: Theme.of(context).textTheme.labelMedium,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: 'Search recent scans',
+                  hintStyle: textTheme.bodyMedium?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
                   border: InputBorder.none,
                 ),
               ),
@@ -61,7 +69,8 @@ class _SearchBoxRecentState extends State<SearchBoxRecent> {
                 tooltip: 'Clear search',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
-                icon: const Icon(Icons.close, size: 20),
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close, size: 20, color: cs.onSurfaceVariant),
                 onPressed: _clear,
               ),
           ],

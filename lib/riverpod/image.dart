@@ -9,8 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:image_picker/image_picker.dart';
 
-final imageRiverpod =
-    StateNotifierProvider<ImageRiverpod, List<String>>((ref) => ImageRiverpod(ref));
+final imageRiverpod = StateNotifierProvider<ImageRiverpod, List<String>>(
+  (ref) => ImageRiverpod(ref),
+);
 
 class ImageRiverpod extends StateNotifier<List<String>> {
   ImageRiverpod(this._ref) : super(const []);

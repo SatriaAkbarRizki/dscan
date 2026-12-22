@@ -12,9 +12,11 @@ DocumentModel _$DocumentModelFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String,
       path: json['path'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
-      pages: (json['pages'] as List<dynamic>?)
+      pages:
+          (json['pages'] as List<dynamic>?)
               ?.map(
-                  (e) => DocumentPageModel.fromJson(e as Map<String, dynamic>))
+                (e) => DocumentPageModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           [],
     );

@@ -1,3 +1,4 @@
+import 'package:dscan/widget/general/screen_header.dart';
 import 'package:dscan/widget/settings/item_app.dart';
 import 'package:dscan/widget/settings/item_scanning.dart';
 import 'package:flutter/material.dart';
@@ -7,34 +8,47 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.all(12),
-      child: Scaffold(
-        appBar: AppBar(
-          forceMaterialTransparency: true,
-          title: Text('Dscan', style: Theme.of(context).textTheme.titleMedium),
-          titleSpacing: 0,
-        ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          spacing: 10,
-          children: [
-            Text('Scanning', style: Theme.of(context).textTheme.titleSmall),
-            ItemScanningSettings(),
-            Text('App', style: Theme.of(context).textTheme.titleSmall),
-            ItemAppScreen(),
-            Spacer(),
-            Center(
-              child: Text(
-                'Version 1.0.1',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      children: [
+        const ScreenHeader(),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Settings',
+                  style: textTheme.displayLarge?.copyWith(color: cs.onSurface),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Configure capture behavior, output quality, alerts, and appearance.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const ItemScanningSettings(),
+                const SizedBox(height: 24),
+                const ItemAppScreen(),
+                const SizedBox(height: 24),
+                Center(
+                  child: Text(
+                    'Version 2.4',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            SizedBox(),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

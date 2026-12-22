@@ -6,7 +6,8 @@ import 'package:hive/hive.dart';
 class SettingsService {
   static const _autoCaptureKey = 'auto_capture';
   static const _qualityKey = 'scan_quality';
-  static const _themeColorKey = 'theme_color';
+  static const _themeModeKey = 'theme_mode';
+  static const _notificationsKey = 'notifications';
 
   late final Box<dynamic> _box;
 
@@ -25,20 +26,25 @@ class SettingsService {
     );
   }
 
-  AppThemeColor get themeColor {
-    final raw = _box.get(_themeColorKey) as String?;
-    return AppThemeColor.values.firstWhere(
-      (themeColor) => themeColor.name == raw,
-      orElse: () => AppThemeColor.blue,
+  AppThemeMode get themeMode {
+    final raw = _box.get(_themeModeKey) as String?;
+    return AppThemeMode.values.firstWhere(
+      (mode) => mode.name == raw,
+      orElse: () => AppThemeMode.light,
     );
   }
 
-  Future<void> setAutoCapture(bool value) =>
-      _box.put(_autoCaptureKey, value);
+  bool get notifications =>
+      _box.get(_notificationsKey, defaultValue: true) as bool? ?? true;
+
+  Future<void> setAutoCapture(bool value) => _box.put(_autoCaptureKey, value);
 
   Future<void> setQuality(ScanQuality value) =>
       _box.put(_qualityKey, value.name);
 
-  Future<void> setThemeColor(AppThemeColor value) =>
-      _box.put(_themeColorKey, value.name);
+  Future<void> setThemeMode(AppThemeMode value) =>
+      _box.put(_themeModeKey, value.name);
+
+  Future<void> setNotifications(bool value) =>
+      _box.put(_notificationsKey, value);
 }

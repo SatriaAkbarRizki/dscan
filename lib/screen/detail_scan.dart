@@ -1,12 +1,12 @@
 import 'package:dscan/flow/scan_flow.dart' show runScan;
 import 'package:dscan/flow/share_flow.dart' show sharePagesAsPdf;
 import 'package:dscan/model/document.dart';
+import 'package:dscan/model/scan_settings.dart';
 import 'package:dscan/riverpod/document.dart';
 import 'package:dscan/riverpod/general.dart';
-import 'package:dscan/widget/detail/floatingactioncard.dart';
+import 'package:dscan/riverpod/settings.dart';
 import 'package:dscan/widget/general/item_scan_horinzontal.dart';
 import 'package:dscan/widget/general/popup.dart';
-import 'package:dscan/widget/general/scan_thumbnail.dart' show formatScanDate;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,10 +31,11 @@ class _DetailScanState extends ConsumerState<DetailScan> {
   }
 
   Future<void> _shareSelected(DocumentModel doc) async {
-    final selected = doc.pages
-        .where((page) => _selectedPages.contains(page.pageNumber))
-        .toList()
-      ..sort((a, b) => a.pageNumber.compareTo(b.pageNumber));
+    final selected =
+        doc.pages
+            .where((page) => _selectedPages.contains(page.pageNumber))
+            .toList()
+          ..sort((a, b) => a.pageNumber.compareTo(b.pageNumber));
 
     await sharePagesAsPdf(
       context,
@@ -52,7 +53,8 @@ class _DetailScanState extends ConsumerState<DetailScan> {
     final deleteAll = selected.length >= doc.pages.length;
     showDeleteDialog(
       context,
-      message: 'Delete ${selected.length} selected '
+      message:
+          'Delete ${selected.length} selected '
           'page${selected.length > 1 ? 's' : ''}?',
       onDelete: () async {
         await ref
@@ -67,117 +69,366 @@ class _DetailScanState extends ConsumerState<DetailScan> {
 
   @override
   Widget build(BuildContext context) {
-    bool isExpanded = ref.watch(actionButtonDetailRiverpod);
+    final isExpanded = ref.watch(actionButtonDetailRiverpod);
     ref.watch(documentRiverpod);
+    final quality = ref.watch(scanSettingsProvider).quality;
     final documentId = ModalRoute.of(context)?.settings.arguments;
-    final doc = ref.watch(documentRiverpod.notifier).byId(
-          documentId is int ? documentId : null,
-        );
+    final doc = ref
+        .watch(documentRiverpod.notifier)
+        .byId(documentId is int ? documentId : null);
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        forceMaterialTransparency: true,
-        leadingWidth: 40,
-        title: Text(
-          doc?.name ?? 'Detail Scan',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        titleSpacing: 0,
-        actions: [
-          if (doc != null && _selectedPages.isNotEmpty) ...[
-            IconButton(
-              tooltip: 'Delete selected pages',
-              onPressed: () => _deleteSelected(doc),
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
-            ),
-            IconButton(
-              tooltip: 'Share selected as PDF',
-              onPressed: () => _shareSelected(doc),
-              icon: Badge(
-                label: Text('${_selectedPages.length}'),
-                child: const Icon(Icons.picture_as_pdf_outlined),
-              ),
-            ),
-          ],
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(5),
-        child: doc == null || doc.pages.isEmpty
-            ? Center(
-                child: Text(
-                  doc == null
-                      ? 'Document not found.'
-                      : 'No pages scanned yet.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              )
-            : ListView.builder(
-                itemCount: doc.pages.length,
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  final page = doc.pages[index];
-                  return GestureDetector(
-                    onTap: () => _togglePage(page.pageNumber),
-                    onLongPress: () => _togglePage(page.pageNumber),
-                    child: ItemScanGeneralHorizontal(
-                      title: 'Page ${page.pageNumber}',
-                      subtitle: formatScanDate(page.createdAt),
-                      badge: 'Page ${page.pageNumber}',
-                      imagePath: page.path,
-                      selected:
-                          _selectedPages.contains(page.pageNumber),
-                    ),
-                  );
-                },
-              ),
-      ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      backgroundColor: cs.surface,
+      body: Column(
         children: [
-          if (isExpanded && doc != null) ...[
-            FloatingActionCard(
-              icon: 'assets/icons/icon-image.svg',
-              title: 'Image Scan',
-              subtitle: 'Add page from Gallery',
-              onTap: () {
-                ref.read(actionButtonDetailRiverpod.notifier).state = false;
-                runScan(
-                  context,
-                  ref,
-                  ScanSource.gallery,
-                  documentId: doc.id,
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            FloatingActionCard(
-              icon: 'assets/icons/icon-camera.svg',
-              title: 'Camera Scan',
-              subtitle: 'Scan again with device camera',
-              onTap: () {
-                ref.read(actionButtonDetailRiverpod.notifier).state = false;
-                runScan(
-                  context,
-                  ref,
-                  ScanSource.camera,
-                  documentId: doc.id,
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          FloatingActionButton(
-            onPressed: () {
-              ref.read(actionButtonDetailRiverpod.notifier).state = !ref.read(
-                actionButtonDetailRiverpod,
-              );
-            },
-            child: Icon(isExpanded ? Icons.close : Icons.add_a_photo_outlined),
+          _DetailHeader(
+            doc: doc,
+            selectedCount: _selectedPages.length,
+            onDelete: doc == null ? null : () => _deleteSelected(doc),
+            onShare: doc == null ? null : () => _shareSelected(doc),
           ),
+          Expanded(
+            child: doc == null || doc.pages.isEmpty
+                ? Center(
+                    child: Text(
+                      doc == null
+                          ? 'Document not found.'
+                          : 'No pages scanned yet.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.folder_open,
+                                size: 20,
+                                color: cs.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Scanning again adds pages inside this document folder without creating a new folder.',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(color: cs.onSurfaceVariant),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        GridView.builder(
+                          physics: const NeverScrollableScrollPhysics(),
+                          shrinkWrap: true,
+                          itemCount: doc.pages.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 0.64,
+                              ),
+                          itemBuilder: (context, index) {
+                            final page = doc.pages[index];
+                            return GestureDetector(
+                              onTap: () => _togglePage(page.pageNumber),
+                              onLongPress: () => _togglePage(page.pageNumber),
+                              child: ItemScanGeneralHorizontal(
+                                title: 'Page ${page.pageNumber}',
+                                subtitle: quality.dpiLabel,
+                                badge: 'Page ${page.pageNumber}',
+                                imagePath: page.path,
+                                selected: _selectedPages.contains(
+                                  page.pageNumber,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          if (doc != null)
+            _ScanAgainDock(
+              expanded: isExpanded,
+              onToggle: () {
+                ref.read(actionButtonDetailRiverpod.notifier).state =
+                    !isExpanded;
+              },
+              onCamera: () {
+                ref.read(actionButtonDetailRiverpod.notifier).state = false;
+                runScan(context, ref, ScanSource.camera, documentId: doc.id);
+              },
+              onImage: () {
+                ref.read(actionButtonDetailRiverpod.notifier).state = false;
+                runScan(context, ref, ScanSource.gallery, documentId: doc.id);
+              },
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _DetailHeader extends StatelessWidget {
+  final DocumentModel? doc;
+  final int selectedCount;
+  final VoidCallback? onDelete;
+  final VoidCallback? onShare;
+
+  const _DetailHeader({
+    required this.doc,
+    required this.selectedCount,
+    required this.onDelete,
+    required this.onShare,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final pageCount = doc?.pages.length ?? 0;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Row(
+            children: [
+              Material(
+                color: cs.surfaceContainerLowest,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.arrow_back,
+                      size: 20,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      doc?.name ?? 'Detail Scan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$pageCount page${pageCount == 1 ? '' : 's'} • Child Document',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (selectedCount > 0) ...[
+                IconButton(
+                  tooltip: 'Delete selected pages',
+                  onPressed: onDelete,
+                  icon: Icon(Icons.delete_outline, color: cs.error),
+                ),
+                IconButton(
+                  tooltip: 'Share selected as PDF',
+                  onPressed: onShare,
+                  icon: Badge(
+                    label: Text('$selectedCount'),
+                    backgroundColor: cs.primary,
+                    textColor: cs.onPrimary,
+                    child: Icon(
+                      Icons.picture_as_pdf_outlined,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+              ] else
+                Material(
+                  color: cs.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(8),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        'Done',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: cs.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanAgainDock extends StatelessWidget {
+  final bool expanded;
+  final VoidCallback onToggle;
+  final VoidCallback onCamera;
+  final VoidCallback onImage;
+
+  const _ScanAgainDock({
+    required this.expanded,
+    required this.onToggle,
+    required this.onCamera,
+    required this.onImage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLowest,
+        border: Border(top: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (expanded) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ModeButton(
+                        icon: Icons.photo_camera_outlined,
+                        label: 'Camera',
+                        onTap: onCamera,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _ModeButton(
+                        icon: Icons.photo_library_outlined,
+                        label: 'Image',
+                        onTap: onImage,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onToggle,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: cs.primary,
+                    foregroundColor: cs.onPrimary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    textStyle: textTheme.labelLarge,
+                  ),
+                  icon: const Icon(Icons.add_a_photo_outlined, size: 20),
+                  label: const Text('Scan Again'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ModeButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 20, color: cs.primary),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: textTheme.labelLarge?.copyWith(color: cs.onSurface),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

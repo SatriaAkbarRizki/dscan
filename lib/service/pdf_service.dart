@@ -32,13 +32,15 @@ class PdfService {
     if (added == 0) return null;
 
     final baseDir = await getApplicationDocumentsDirectory();
-    final scanDir =
-        Directory('${baseDir.path}/${ConfigGeneral.scanFolderName}');
+    final scanDir = Directory(
+      '${baseDir.path}/${ConfigGeneral.scanFolderName}',
+    );
     if (!scanDir.existsSync()) scanDir.createSync(recursive: true);
 
     final safeName = name.replaceAll(RegExp(r'[^\w\-]+'), '_');
     final outFile = File(
-        '${scanDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.pdf');
+      '${scanDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.pdf',
+    );
     await outFile.writeAsBytes(await pdf.save());
 
     ConfigGeneral.logger.d('PDF created with $added page(s): ${outFile.path}');

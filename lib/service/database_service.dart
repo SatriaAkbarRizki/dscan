@@ -20,7 +20,10 @@ class DatabaseService {
 
   List<DocumentModel> getAllDocuments() {
     final documents = _box.values
-        .map((raw) => DocumentModel.fromJson(jsonDecode(raw) as Map<String, dynamic>))
+        .map(
+          (raw) =>
+              DocumentModel.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+        )
         .toList();
     documents.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return documents;

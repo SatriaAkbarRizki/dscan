@@ -10,22 +10,24 @@ final settingsServiceProvider = Provider<SettingsService>((ref) {
 
 final scanSettingsProvider =
     StateNotifierProvider<ScanSettingsNotifier, ScanSettings>((ref) {
-  return ScanSettingsNotifier(ref.watch(settingsServiceProvider));
-});
+      return ScanSettingsNotifier(ref.watch(settingsServiceProvider));
+    });
 
-final themeColorProvider =
-    StateNotifierProvider<ThemeColorNotifier, AppThemeColor>((ref) {
-  return ThemeColorNotifier(ref.watch(settingsServiceProvider));
-});
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeNotifier, AppThemeMode>((ref) {
+      return ThemeModeNotifier(ref.watch(settingsServiceProvider));
+    });
+
+final notificationsProvider =
+    StateNotifierProvider<NotificationsNotifier, bool>((ref) {
+      return NotificationsNotifier(ref.watch(settingsServiceProvider));
+    });
 
 class ScanSettings {
   final bool autoCapture;
   final ScanQuality quality;
 
-  const ScanSettings({
-    required this.autoCapture,
-    required this.quality,
-  });
+  const ScanSettings({required this.autoCapture, required this.quality});
 
   ScanSettings copyWith({bool? autoCapture, ScanQuality? quality}) {
     return ScanSettings(
@@ -39,13 +41,13 @@ class ScanSettingsNotifier extends StateNotifier<ScanSettings> {
   final SettingsService _service;
 
   ScanSettingsNotifier(SettingsService service)
-      : _service = service,
-        super(
-          ScanSettings(
-            autoCapture: service.autoCapture,
-            quality: service.quality,
-          ),
-        );
+    : _service = service,
+      super(
+        ScanSettings(
+          autoCapture: service.autoCapture,
+          quality: service.quality,
+        ),
+      );
 
   Future<void> setAutoCapture(bool value) async {
     state = state.copyWith(autoCapture: value);
@@ -58,15 +60,28 @@ class ScanSettingsNotifier extends StateNotifier<ScanSettings> {
   }
 }
 
-class ThemeColorNotifier extends StateNotifier<AppThemeColor> {
+class ThemeModeNotifier extends StateNotifier<AppThemeMode> {
   final SettingsService _service;
 
-  ThemeColorNotifier(SettingsService service)
-      : _service = service,
-        super(service.themeColor);
+  ThemeModeNotifier(SettingsService service)
+    : _service = service,
+      super(service.themeMode);
 
-  Future<void> setThemeColor(AppThemeColor value) async {
+  Future<void> setThemeMode(AppThemeMode value) async {
     state = value;
-    await _service.setThemeColor(value);
+    await _service.setThemeMode(value);
+  }
+}
+
+class NotificationsNotifier extends StateNotifier<bool> {
+  final SettingsService _service;
+
+  NotificationsNotifier(SettingsService service)
+    : _service = service,
+      super(service.notifications);
+
+  Future<void> setNotifications(bool value) async {
+    state = value;
+    await _service.setNotifications(value);
   }
 }

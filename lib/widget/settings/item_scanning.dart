@@ -1,5 +1,6 @@
 import 'package:dscan/model/scan_settings.dart';
 import 'package:dscan/riverpod/settings.dart';
+import 'package:dscan/widget/general/segmented_control.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,127 +11,103 @@ class ItemScanningSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(scanSettingsProvider);
     final notifier = ref.read(scanSettingsProvider.notifier);
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      elevation: 2,
-      child: Column(
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.only(left: 10, right: 10),
-            leading: const Icon(
-              Icons.document_scanner_outlined,
-              size: 22,
-              color: Color(0xFF334E68),
-            ),
-            title: Text(
-              "Auto-capture",
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            subtitle: Text(
-              "Automatically detect and scan",
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            trailing: Switch(
-              value: settings.autoCapture,
-              padding: EdgeInsets.all(0),
-              activeTrackColor: Theme.of(context).primaryColor,
-              onChanged: (value) => notifier.setAutoCapture(value),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Capture',
+            style: textTheme.labelMedium?.copyWith(color: cs.onSurfaceVariant),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.only(left: 10, right: 10),
-            leading: const Icon(
-              Icons.high_quality_outlined,
-              size: 22,
-              color: Color(0xFF334E68),
-            ),
-            title: Text(
-              "Quality",
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            subtitle: Text(
-              "Affects scanned document output",
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  settings.quality.label,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const Icon(Icons.chevron_right, color: Colors.grey),
-              ],
-            ),
-            onTap: () =>
-                _showQualityPicker(context, notifier, settings.quality),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showQualityPicker(
-    BuildContext context,
-    ScanSettingsNotifier notifier,
-    ScanQuality selected,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Scan Quality',
-                  style: Theme.of(sheetContext).textTheme.titleSmall,
-                ),
-              ),
-            ),
-            for (final quality in ScanQuality.values)
-              ListTile(
-                leading: Icon(
-                  quality == selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: quality == selected
-                      ? Theme.of(sheetContext).primaryColor
-                      : Colors.grey,
-                ),
-                title: Text(
-                  quality.label,
-                  style: Theme.of(sheetContext).textTheme.labelMedium,
-                ),
-                subtitle: Text(
-                  quality.description,
-                  style: Theme.of(sheetContext).textTheme.bodySmall,
-                ),
-                onTap: () {
-                  notifier.setQuality(quality);
-                  Navigator.pop(sheetContext);
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
         ),
-      ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Auto-capture',
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Automatically snap when document edges steady.',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Switch(
+                      value: settings.autoCapture,
+                      onChanged: (value) => notifier.setAutoCapture(value),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: cs.outlineVariant),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Scan quality',
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${settings.quality.label} (${settings.quality.dpiLabel})',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: cs.primary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SegmentedControl<ScanQuality>(
+                      options: const [
+                        ScanQuality.high,
+                        ScanQuality.medium,
+                        ScanQuality.low,
+                      ],
+                      selected: settings.quality,
+                      labelBuilder: (quality) => quality.label,
+                      onChanged: (quality) => notifier.setQuality(quality),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

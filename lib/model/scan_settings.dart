@@ -1,8 +1,4 @@
-enum ScanQuality {
-  low,
-  medium,
-  high,
-}
+enum ScanQuality { low, medium, high }
 
 extension ScanQualityX on ScanQuality {
   String get label {
@@ -24,6 +20,17 @@ extension ScanQualityX on ScanQuality {
         return 'Balanced quality and size';
       case ScanQuality.high:
         return 'Best clarity, larger file size';
+    }
+  }
+
+  String get dpiLabel {
+    switch (this) {
+      case ScanQuality.low:
+        return '72 DPI';
+      case ScanQuality.medium:
+        return '150 DPI';
+      case ScanQuality.high:
+        return '300 DPI';
     }
   }
 
