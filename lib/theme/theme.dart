@@ -44,11 +44,11 @@ class MyTheme {
         onTertiary: const Color(0xFF472A00),
         error: const Color(0xFFFFB4AB),
         onError: const Color(0xFF690005),
-        surface: const Color(0xFF4B4A4E),
+        surface: const Color(0xFF000000),
         onSurface: const Color(0xFFEDEDED),
-        onSurfaceVariant: const Color(0xFFBDBDBD),
+        onSurfaceVariant: const Color(0xFFC7C7C7),
         outline: const Color(0xFF9A9A9A),
-        outlineVariant: const Color(0xFF555555),
+        outlineVariant: const Color(0xFF5A5A5A),
       ).copyWith(
         primaryContainer: const Color(0xFF38BDF8),
         onPrimaryContainer: const Color(0xFF004965),
@@ -56,12 +56,11 @@ class MyTheme {
         onSecondaryContainer: const Color(0xFF92BAD4),
         errorContainer: const Color(0xFF93000A),
         onErrorContainer: const Color(0xFFFFDAD6),
-        
-        surfaceContainerLowest: const Color(0xFF4B4A4E),
-        surfaceContainerLow: const Color(0xFF4B4A4E),
-        surfaceContainer: const Color(0xFF4B4A4E),
-        surfaceContainerHigh: const Color(0xFF4B4A4E),
-        surfaceContainerHighest: const Color(0xFF4B4A4E),
+        surfaceContainerLowest: const Color(0xFF2B2B2B),
+        surfaceContainerLow: const Color(0xFF333333),
+        surfaceContainer: const Color(0xFF333333),
+        surfaceContainerHigh: const Color(0xFF3D3D3D),
+        surfaceContainerHighest: const Color(0xFF474747),
         surfaceTint: Colors.transparent,
       );
 
@@ -167,6 +166,11 @@ class MyTheme {
             letterSpacing: 0.3,
             fontWeight: FontWeight.w500,
           ),
+        )
+        .apply(
+          fontFamily: 'Poppins',
+          bodyColor: scheme.onSurface,
+          displayColor: scheme.onSurface,
         );
 
     return base.copyWith(

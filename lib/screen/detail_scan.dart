@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dscan/flow/scan_flow.dart' show runScan;
 import 'package:dscan/flow/share_flow.dart' show sharePagesAsPdf;
 import 'package:dscan/model/document.dart';
@@ -21,9 +23,10 @@ class DetailScan extends ConsumerStatefulWidget {
 
 class _DetailScanState extends ConsumerState<DetailScan> {
   final Set<int> _selectedPages = {};
-  bool _showDock = false;
+  final ValueNotifier<bool> _dockVisible = ValueNotifier(false);
   ModalRoute<dynamic>? _route;
   Animation<double>? _routeAnimation;
+  Timer? _dockRevealTimer;
 
   @override
   void didChangeDependencies() {
@@ -31,41 +34,49 @@ class _DetailScanState extends ConsumerState<DetailScan> {
     final route = ModalRoute.of(context);
     if (!identical(route, _route)) {
       _routeAnimation?.removeStatusListener(_handleRouteStatus);
+      _dockRevealTimer?.cancel();
       _route = route;
       _routeAnimation = route?.animation;
       if (_routeAnimation == null) {
-        _showDock = true;
+        _dockVisible.value = true;
       } else {
         _routeAnimation!.addStatusListener(_handleRouteStatus);
         if (_routeAnimation!.status == AnimationStatus.completed) {
-          _showDock = true;
+          _scheduleDockReveal();
         }
       }
     }
+  }
+
+  void _scheduleDockReveal() {
+    _dockRevealTimer?.cancel();
+    _dockVisible.value = false;
+    _dockRevealTimer = Timer(const Duration(milliseconds: 70), () {
+      if (mounted &&
+          !_dockVisible.value &&
+          _routeAnimation?.status == AnimationStatus.completed) {
+        _dockVisible.value = true;
+      }
+    });
   }
 
   void _handleRouteStatus(AnimationStatus status) {
     if (!mounted) return;
     if (status == AnimationStatus.reverse ||
         status == AnimationStatus.dismissed) {
-      if (_showDock) {
-        setState(() => _showDock = false);
-      }
+      _dockRevealTimer?.cancel();
+      _dockVisible.value = false;
       return;
     }
-    if (status == AnimationStatus.completed && !_showDock) {
-      Future.delayed(const Duration(milliseconds: 80), () {
-        if (mounted &&
-            !_showDock &&
-            _routeAnimation?.status == AnimationStatus.completed) {
-          setState(() => _showDock = true);
-        }
-      });
+    if (status == AnimationStatus.completed && !_dockVisible.value) {
+      _scheduleDockReveal();
     }
   }
 
   @override
   void dispose() {
+    _dockRevealTimer?.cancel();
+    _dockVisible.dispose();
     _routeAnimation?.removeStatusListener(_handleRouteStatus);
     super.dispose();
   }
@@ -130,7 +141,6 @@ class _DetailScanState extends ConsumerState<DetailScan> {
 
   @override
   Widget build(BuildContext context) {
-    final isExpanded = ref.watch(actionButtonDetailRiverpod);
     ref.watch(documentRiverpod);
     final quality = ref.watch(scanSettingsProvider).quality;
     final documentId = ModalRoute.of(context)?.settings.arguments;
@@ -263,49 +273,9 @@ class _DetailScanState extends ConsumerState<DetailScan> {
                   ),
           ),
           if (doc != null)
-            IgnorePointer(
-              ignoring: !_showDock,
-              child: AnimatedOpacity(
-                opacity: _showDock ? 1 : 0,
-                duration: _showDock
-                    ? const Duration(milliseconds: 260)
-                    : Duration.zero,
-                curve: Curves.easeOut,
-                child: AnimatedSlide(
-                  offset: _showDock ? Offset.zero : const Offset(0, 0.15),
-                  duration: _showDock
-                      ? const Duration(milliseconds: 280)
-                      : Duration.zero,
-                  curve: Curves.easeOut,
-                  child: _ScanAgainDock(
-                    expanded: isExpanded,
-                    onToggle: () {
-                      ref.read(actionButtonDetailRiverpod.notifier).state =
-                          !isExpanded;
-                    },
-                    onCamera: () {
-                      ref.read(actionButtonDetailRiverpod.notifier).state =
-                          false;
-                      runScan(
-                        context,
-                        ref,
-                        ScanSource.camera,
-                        documentId: doc.id,
-                      );
-                    },
-                    onImage: () {
-                      ref.read(actionButtonDetailRiverpod.notifier).state =
-                          false;
-                      runScan(
-                        context,
-                        ref,
-                        ScanSource.gallery,
-                        documentId: doc.id,
-                      );
-                    },
-                  ),
-                ),
-              ),
+            _AnimatedScanDock(
+              visibleNotifier: _dockVisible,
+              documentId: doc.id,
             ),
         ],
       ),
@@ -434,6 +404,108 @@ class _DetailHeader extends StatelessWidget {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnimatedScanDock extends ConsumerStatefulWidget {
+  final ValueNotifier<bool> visibleNotifier;
+  final int? documentId;
+
+  const _AnimatedScanDock({
+    required this.visibleNotifier,
+    required this.documentId,
+  });
+
+  @override
+  ConsumerState<_AnimatedScanDock> createState() => _AnimatedScanDockState();
+}
+
+class _AnimatedScanDockState extends ConsumerState<_AnimatedScanDock>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    widget.visibleNotifier.addListener(_handleVisibilityChanged);
+    if (widget.visibleNotifier.value) {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedScanDock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.visibleNotifier, widget.visibleNotifier)) {
+      oldWidget.visibleNotifier.removeListener(_handleVisibilityChanged);
+      widget.visibleNotifier.addListener(_handleVisibilityChanged);
+      if (widget.visibleNotifier.value) {
+        _controller.value = 1;
+      } else {
+        _controller.value = 0;
+      }
+    }
+  }
+
+  void _handleVisibilityChanged() {
+    if (widget.visibleNotifier.value) {
+      _controller.forward(from: 0);
+    } else {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.visibleNotifier.removeListener(_handleVisibilityChanged);
+    _fade.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isExpanded = ref.watch(actionButtonDetailRiverpod);
+
+    return ValueListenableBuilder<bool>(
+      valueListenable: widget.visibleNotifier,
+      builder: (context, visible, child) =>
+          IgnorePointer(ignoring: !visible, child: child),
+      child: FadeTransition(
+        opacity: _fade,
+        child: _ScanAgainDock(
+          expanded: isExpanded,
+          onToggle: () {
+            ref.read(actionButtonDetailRiverpod.notifier).state = !isExpanded;
+          },
+          onCamera: () {
+            ref.read(actionButtonDetailRiverpod.notifier).state = false;
+            runScan(
+              context,
+              ref,
+              ScanSource.camera,
+              documentId: widget.documentId,
+            );
+          },
+          onImage: () {
+            ref.read(actionButtonDetailRiverpod.notifier).state = false;
+            runScan(
+              context,
+              ref,
+              ScanSource.gallery,
+              documentId: widget.documentId,
+            );
+          },
         ),
       ),
     );

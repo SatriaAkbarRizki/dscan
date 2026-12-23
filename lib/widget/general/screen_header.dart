@@ -37,7 +37,12 @@ class ScreenHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('DocuScan', style: textTheme.headlineMedium),
+                Text(
+                  'Dscan',
+                  style: textTheme.headlineMedium?.copyWith(
+                    color: cs.onSurface,
+                  ),
+                ),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -50,7 +55,7 @@ class ScreenHeader extends StatelessWidget {
                     border: Border.all(color: cs.outlineVariant),
                   ),
                   child: Text(
-                    'v2.4',
+                    'v1.1.2',
                     style: textTheme.labelSmall?.copyWith(
                       color: cs.onSurfaceVariant,
                       fontFeatures: const [FontFeature.tabularFigures()],

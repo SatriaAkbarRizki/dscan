@@ -1,4 +1,5 @@
 import 'package:dscan/model/document.dart';
+import 'package:dscan/riverpod/settings.dart';
 import 'package:dscan/service/pdf_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,14 @@ Future<void> sharePagesAsPdf(
   }
 
   final fileName = pdfFile.path.split('/').last;
+  if (ref.read(notificationsProvider)) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('PDF export finished: $fileName'),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
   await SharePlus.instance.share(
     ShareParams(files: [XFile(pdfFile.path)], title: fileName),
   );
