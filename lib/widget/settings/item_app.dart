@@ -35,36 +35,42 @@ class ItemAppScreen extends ConsumerWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Notifications',
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: cs.onSurface,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => ref
+                      .read(notificationsProvider.notifier)
+                      .setNotifications(!notifications),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Notifications',
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: cs.onSurface,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Notify when PDF exports and OCR finish.',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: cs.onSurfaceVariant,
+                            const SizedBox(height: 4),
+                            Text(
+                              'Notify when PDF exports and OCR finish.',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Switch(
-                      value: notifications,
-                      onChanged: (value) => ref
-                          .read(notificationsProvider.notifier)
-                          .setNotifications(value),
-                    ),
-                  ],
+                      const SizedBox(width: 16),
+                      Switch(
+                        value: notifications,
+                        onChanged: (value) => ref
+                            .read(notificationsProvider.notifier)
+                            .setNotifications(value),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Divider(height: 1, color: cs.outlineVariant),

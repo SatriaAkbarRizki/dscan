@@ -35,7 +35,7 @@ class SettingsService {
   }
 
   bool get notifications =>
-      _box.get(_notificationsKey, defaultValue: true) as bool? ?? true;
+      _box.get(_notificationsKey, defaultValue: false) as bool? ?? false;
 
   Future<void> setAutoCapture(bool value) => _box.put(_autoCaptureKey, value);
 

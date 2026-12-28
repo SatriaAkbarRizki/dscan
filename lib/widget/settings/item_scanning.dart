@@ -35,34 +35,39 @@ class ItemScanningSettings extends ConsumerWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Auto-capture',
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: cs.onSurface,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () =>
+                      notifier.setAutoCapture(!settings.autoCapture),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Auto-capture',
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: cs.onSurface,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Automatically snap when document edges steady.',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: cs.onSurfaceVariant,
+                            const SizedBox(height: 4),
+                            Text(
+                              'Automatically snap when document edges steady.',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Switch(
-                      value: settings.autoCapture,
-                      onChanged: (value) => notifier.setAutoCapture(value),
-                    ),
-                  ],
+                      const SizedBox(width: 16),
+                      Switch(
+                        value: settings.autoCapture,
+                        onChanged: (value) => notifier.setAutoCapture(value),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Divider(height: 1, color: cs.outlineVariant),

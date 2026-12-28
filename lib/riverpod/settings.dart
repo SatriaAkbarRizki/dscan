@@ -1,5 +1,6 @@
 import 'package:dscan/model/app_theme.dart';
 import 'package:dscan/model/scan_settings.dart';
+import 'package:dscan/service/notification_service.dart';
 import 'package:dscan/service/settings_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -81,7 +82,13 @@ class NotificationsNotifier extends StateNotifier<bool> {
       super(service.notifications);
 
   Future<void> setNotifications(bool value) async {
-    state = value;
-    await _service.setNotifications(value);
+    if (!value) {
+      state = false;
+      await _service.setNotifications(false);
+      return;
+    }
+    final granted = await NotificationService.instance.requestPermission();
+    state = granted;
+    await _service.setNotifications(granted);
   }
 }

@@ -60,11 +60,20 @@ class ImageRiverpod extends StateNotifier<List<String>> {
     return state;
   }
 
-  Future<List<String>> resolve(ScanSource source) async {
+  Future<List<String>> resolve(
+    ScanSource source, {
+    Future<void> Function()? onScannerClosed,
+  }) async {
     final settings = _ref.read(scanSettingsProvider);
     final paths = source == ScanSource.gallery
         ? await pickImageGallery()
         : await scanCameraDocument();
+
+    if (paths.isEmpty) return const [];
+
+    if (onScannerClosed != null) {
+      await onScannerClosed();
+    }
 
     final processed = await _ref
         .read(imageQualityServiceProvider)
@@ -75,15 +84,15 @@ class ImageRiverpod extends StateNotifier<List<String>> {
 
   List<String> _extractImagePaths(dynamic result) {
     final rawValues = <dynamic>[];
-    if (result is Map) {
+    if (result is ImageScanResult) {
+      rawValues.addAll(result.images);
+    } else if (result is Map) {
       rawValues.addAll(result['images'] as List<dynamic>? ?? const []);
       rawValues.addAll(result['Uri'] as List<dynamic>? ?? const []);
     } else if (result is List) {
       rawValues.addAll(result);
-    } else if (result != null) {
-      rawValues.addAll(
-        result.toString().replaceAll('[', '').replaceAll(']', '').split(','),
-      );
+    } else if (result is String) {
+      rawValues.addAll(result.split(','));
     }
     return rawValues.map(_cleanPath).where((path) => path.isNotEmpty).toList();
   }
@@ -93,7 +102,18 @@ class ImageRiverpod extends StateNotifier<List<String>> {
     if (path.startsWith('[')) path = path.substring(1);
     if (path.endsWith(']')) path = path.substring(0, path.length - 1);
     path = path.trim();
-    if (path.startsWith('file://')) path = path.substring('file://'.length);
+    if (path.startsWith('file://')) {
+      final uri = Uri.tryParse(path);
+      if (uri != null && uri.scheme == 'file') {
+        try {
+          path = uri.toFilePath();
+        } catch (_) {
+          path = path.substring('file://'.length);
+        }
+      } else {
+        path = path.substring('file://'.length);
+      }
+    }
     return path;
   }
 }
