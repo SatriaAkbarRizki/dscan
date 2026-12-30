@@ -198,34 +198,4 @@ void showDeleteDialog(
   );
 }
 
-Future<bool?> showScanAgainDialog(BuildContext context) {
-  return showDialog<bool>(
-    context: context,
-    builder: (dialogContext) {
-      final cs = Theme.of(dialogContext).colorScheme;
-      final textTheme = Theme.of(dialogContext).textTheme;
 
-      return AlertDialog(
-        title: Text(
-          'Scanning successful!',
-          style: textTheme.titleLarge?.copyWith(color: cs.onSurface),
-        ),
-        content: Text(
-          'Document saved. Do you want to scan again? '
-          'New pages will be added to this document.',
-          style: textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('No, done'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Yes, scan again'),
-          ),
-        ],
-      );
-    },
-  );
-}

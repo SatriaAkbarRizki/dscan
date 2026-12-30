@@ -1,6 +1,6 @@
 import 'package:dscan/config/config.dart';
+import 'package:dscan/model/scan_adjustment.dart';
 import 'package:dscan/model/scan_settings.dart';
-import 'package:dscan/riverpod/document.dart';
 import 'package:dscan/service/image_quality_service.dart';
 import 'package:dscan/riverpod/settings.dart';
 import 'package:flutter/services.dart';
@@ -60,24 +60,19 @@ class ImageRiverpod extends StateNotifier<List<String>> {
     return state;
   }
 
-  Future<List<String>> resolve(
-    ScanSource source, {
-    Future<void> Function()? onScannerClosed,
+  Future<List<String>> pickGallery() async => pickImageGallery();
+
+  Future<List<String>> scanCamera() async => scanCameraDocument();
+
+  Future<List<String>> processPaths(
+    List<String> paths, {
+    List<ScanAdjustment?>? adjustments,
   }) async {
-    final settings = _ref.read(scanSettingsProvider);
-    final paths = source == ScanSource.gallery
-        ? await pickImageGallery()
-        : await scanCameraDocument();
-
     if (paths.isEmpty) return const [];
-
-    if (onScannerClosed != null) {
-      await onScannerClosed();
-    }
-
+    final settings = _ref.read(scanSettingsProvider);
     final processed = await _ref
         .read(imageQualityServiceProvider)
-        .applyAll(paths, settings.quality);
+        .applyAll(paths, settings.quality, adjustments: adjustments);
     state = processed;
     return processed;
   }
