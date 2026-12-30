@@ -60,7 +60,8 @@ class ImageRiverpod extends StateNotifier<List<String>> {
     return state;
   }
 
-  Future<List<String>> pickGallery() async => pickImageGallery();
+  Future<List<String>> pickGallery({bool multiple = true}) async =>
+      pickImageGallery(multiple: multiple);
 
   Future<List<String>> scanCamera() async => scanCameraDocument();
 

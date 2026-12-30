@@ -1,3 +1,4 @@
+import 'package:dscan/flow/ocr_flow.dart' show runOcrFromGallery;
 import 'package:dscan/flow/scan_flow.dart' show runScan;
 import 'package:dscan/riverpod/document.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,14 @@ class CardActionScanHome extends ConsumerWidget {
           title: 'Scan by Image',
           subtitle: 'Import photos from your device gallery',
           onTap: () => runScan(context, ref, ScanSource.gallery),
+        ),
+        const SizedBox(height: 12),
+        _ScanOptionCard(
+          icon: Icons.text_fields,
+          highlighted: false,
+          title: 'OCR Text from Image',
+          subtitle: 'Extract text without saving to documents',
+          onTap: () => runOcrFromGallery(context, ref),
         ),
       ],
     );

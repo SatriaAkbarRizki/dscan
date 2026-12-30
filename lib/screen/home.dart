@@ -36,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Choose a capture method to create a new document folder.',
+                  'Capture, import, or extract text from your images.',
                   style: textTheme.bodyMedium?.copyWith(
                     color: cs.onSurfaceVariant,
                   ),
