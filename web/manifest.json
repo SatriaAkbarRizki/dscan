@@ -1,6 +1,6 @@
 {
-    "name": "dscan",
-    "short_name": "dscan",
+    "name": "Dscan",
+    "short_name": "Dscan",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

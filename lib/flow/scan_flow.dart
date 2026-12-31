@@ -18,12 +18,7 @@ Future<void> runScan(
   if (source == ScanSource.gallery) {
     final rawPaths = await imageNotifier.pickGallery();
     if (rawPaths.isEmpty || !context.mounted) return;
-    await runSelectedImagesScan(
-      context,
-      ref,
-      rawPaths,
-      documentId: documentId,
-    );
+    await runSelectedImagesScan(context, ref, rawPaths, documentId: documentId);
     return;
   }
 
@@ -128,14 +123,6 @@ Future<void> _processScanPaths(
       content: const Text('Scanning successful!'),
       persist: false,
       duration: const Duration(milliseconds: 1500),
-      action: SnackBarAction(
-        label: 'Scan again',
-        onPressed: () {
-          if (!context.mounted) return;
-          messenger.hideCurrentSnackBar();
-          runScan(context, ref, source, documentId: targetDocumentId);
-        },
-      ),
     ),
   );
 }

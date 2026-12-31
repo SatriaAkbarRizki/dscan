@@ -1,4 +1,4 @@
-# dscan
+# Dscan
 
 A Flutter document scanning app for Android and iOS. Scan documents with the camera, import images from the gallery, extract text with on-device OCR, organize documents into folders, and export them as PDF files.
 
@@ -74,9 +74,8 @@ flutter analyze
 - `MainActivity` uses `singleTask` launch mode so sharing/opening images brings the existing app task to the front instead of creating a duplicate recent-app entry.
 - Share/open-with intent filters accept `ACTION_SEND`, `ACTION_SEND_MULTIPLE`, and `ACTION_VIEW` for image files and content URIs.
 - OCR uses the bundled ML Kit text recognition library and runs offline on-device.
-- Release builds use R8 resource shrinking. Required keep rules are configured in:
-  - `android/app/proguard-rules.pro`
-  - `android/app/src/main/res/raw/keep.xml`
+- Release builds use R8 shrinking. Required keep/dontwarn rules for notifications and optional ML Kit scripts (Chinese, Devanagari, Japanese, Korean) are configured in `android/app/proguard-rules.pro`.
+- Required resource keep rules are configured in `android/app/src/main/res/raw/keep.xml`.
 
 ### iOS
 - Minimum iOS version: 13.0

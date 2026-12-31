@@ -1,19 +1,24 @@
-package com.example.dscan
+package com.satriadevz.dscan
 
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.webkit.MimeTypeMap
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private var shareChannel: MethodChannel? = null
     private val pendingSharedImages = ArrayList<String>()
     private var canDeliverToFlutter = false
     private var sharedFileCounter = 0
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val imageExecutor = Executors.newFixedThreadPool(2)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -22,35 +27,76 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             "dscan/file"
         ).setMethodCallHandler { call, result ->
-            if (call.method == "copyContentUri") {
-                val uriString = call.arguments as? String
-                if (uriString.isNullOrEmpty()) {
-                    result.error("INVALID_URI", "Missing content URI", null)
-                    return@setMethodCallHandler
-                }
-                try {
-                    val uri = Uri.parse(uriString)
-                    val outDir = File(cacheDir, "content_uri_cache")
-                    if (!outDir.exists()) outDir.mkdirs()
-                    val outFile = File(
-                        outDir,
-                        "scan_${System.currentTimeMillis()}_${System.nanoTime()}.jpg"
-                    )
-                    contentResolver.openInputStream(uri).use { input ->
-                        if (input == null) {
-                            result.error("OPEN_FAILED", "Unable to open URI", null)
-                            return@setMethodCallHandler
+            when (call.method) {
+                "copyContentUri" -> {
+                    val uriString = call.arguments as? String
+                    if (uriString.isNullOrEmpty()) {
+                        result.error("INVALID_URI", "Missing content URI", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val uri = Uri.parse(uriString)
+                        val outDir = File(cacheDir, "content_uri_cache")
+                        if (!outDir.exists()) outDir.mkdirs()
+                        val outFile = File(
+                            outDir,
+                            "scan_${System.currentTimeMillis()}_${System.nanoTime()}.jpg"
+                        )
+                        contentResolver.openInputStream(uri).use { input ->
+                            if (input == null) {
+                                result.error("OPEN_FAILED", "Unable to open URI", null)
+                                return@setMethodCallHandler
+                            }
+                            outFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
                         }
-                        outFile.outputStream().use { output ->
-                            input.copyTo(output)
+                        result.success(outFile.absolutePath)
+                    } catch (e: Exception) {
+                        result.error("COPY_FAILED", e.message, null)
+                    }
+                }
+                "processImage" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val sourcePath = args?.get("sourcePath") as? String
+                    val outputPath = args?.get("outputPath") as? String
+                    val maxDimension = (args?.get("maxDimension") as? Number)?.toInt() ?: 2600
+                    val jpegQuality = (args?.get("jpegQuality") as? Number)?.toInt() ?: 90
+                    val quarterTurns = (args?.get("quarterTurns") as? Number)?.toInt() ?: 0
+                    val corners = (args?.get("corners") as? List<*>)
+                        ?.mapNotNull { (it as? Number)?.toDouble() }
+                        ?.toDoubleArray()
+                    if (sourcePath.isNullOrEmpty() || outputPath.isNullOrEmpty()) {
+                        result.error("INVALID_ARGS", "Missing image paths", null)
+                        return@setMethodCallHandler
+                    }
+                    imageExecutor.execute {
+                        val processed = try {
+                            ImageProcessor.process(
+                                sourcePath = sourcePath,
+                                outputPath = outputPath,
+                                maxDimension = maxDimension,
+                                jpegQuality = jpegQuality,
+                                corners = corners,
+                                quarterTurns = quarterTurns
+                            )
+                        } catch (t: Throwable) {
+                            false
+                        }
+                        mainHandler.post {
+                            if (processed) {
+                                result.success(outputPath)
+                            } else {
+                                result.error(
+                                    "PROCESS_FAILED",
+                                    "Could not process image",
+                                    null
+                                )
+                            }
                         }
                     }
-                    result.success(outFile.absolutePath)
-                } catch (e: Exception) {
-                    result.error("COPY_FAILED", e.message, null)
                 }
-            } else {
-                result.notImplemented()
+                else -> result.notImplemented()
             }
         }
 
@@ -81,6 +127,11 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleShareIntent(intent)
+    }
+
+    override fun onDestroy() {
+        imageExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun handleShareIntent(intent: Intent?) {

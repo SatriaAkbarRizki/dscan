@@ -33,7 +33,7 @@ class NotificationService {
       android: AndroidInitializationSettings('ic_stat_pdf'),
       iOS: DarwinInitializationSettings(),
       macOS: DarwinInitializationSettings(),
-      linux: LinuxInitializationSettings(defaultActionName: 'Open dscan'),
+      linux: LinuxInitializationSettings(defaultActionName: 'Open Dscan'),
     );
     await _plugin.initialize(settings);
     _initialized = true;

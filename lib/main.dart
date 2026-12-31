@@ -76,6 +76,7 @@ class _MainAppState extends ConsumerState<MainApp> {
   Widget build(BuildContext context) {
     final appThemeMode = ref.watch(themeModeProvider);
     return MaterialApp(
+      title: 'Dscan',
       navigatorKey: _navigatorKey,
       initialRoute: '/',
       routes: RouteNav.routeNav,

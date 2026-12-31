@@ -27,14 +27,27 @@ class ImageQualityService {
   }) async {
     if (paths.isEmpty) return const [];
 
-    final processed = <String>[];
-    for (var i = 0; i < paths.length; i++) {
-      final adjustment = adjustments != null && i < adjustments.length
-          ? adjustments[i]
-          : null;
-      processed.add(await _apply(paths[i], quality, i, adjustment));
+    final results = List<String?>.filled(paths.length, null);
+    var nextIndex = 0;
+    final workerCount = math.min(
+      paths.length,
+      math.max(1, math.min(2, Platform.numberOfProcessors)),
+    );
+
+    Future<void> worker() async {
+      while (true) {
+        final index = nextIndex;
+        if (index >= paths.length) return;
+        nextIndex++;
+        final adjustment = adjustments != null && index < adjustments.length
+            ? adjustments[index]
+            : null;
+        results[index] = await _apply(paths[index], quality, index, adjustment);
+      }
     }
-    return processed;
+
+    await Future.wait(List.generate(workerCount, (_) => worker()));
+    return results.cast<String>();
   }
 
   Future<String> _apply(
@@ -49,9 +62,45 @@ class ImageQualityService {
       final source = File(localPath);
       if (!source.existsSync()) return localPath;
 
-      final bytes = await source.readAsBytes();
+      final baseDir = await getTemporaryDirectory();
+      final outputDir = Directory('${baseDir.path}/dscan_processed');
+      if (!outputDir.existsSync()) outputDir.createSync(recursive: true);
+      final output = File(
+        '${outputDir.path}/scan_'
+        '${DateTime.now().microsecondsSinceEpoch}_$index.jpg',
+      );
+
       final corners = adjustment?.corners;
       final quarterTurns = adjustment?.quarterTurns ?? 0;
+
+      if (Platform.isAndroid) {
+        try {
+          final nativeResult = await _fileChannel.invokeMethod<String>(
+            'processImage',
+            {
+              'sourcePath': localPath,
+              'outputPath': output.path,
+              'maxDimension': quality.maxDimension,
+              'jpegQuality': quality.jpegQuality,
+              'corners': corners,
+              'quarterTurns': quarterTurns,
+            },
+          );
+          if (nativeResult != null &&
+              nativeResult.isNotEmpty &&
+              File(nativeResult).existsSync()) {
+            return nativeResult;
+          }
+        } on PlatformException catch (e) {
+          ConfigGeneral.logger.w(
+            'Native image processing failed ($e). Falling back to Dart.',
+          );
+        } on MissingPluginException {
+          // Use the Dart fallback when the native handler is unavailable.
+        }
+      }
+
+      final bytes = await source.readAsBytes();
       final result = await Isolate.run(
         () => _processImageBytes(
           bytes,
@@ -62,14 +111,6 @@ class ImageQualityService {
         ),
       );
 
-      final baseDir = await getTemporaryDirectory();
-      final outputDir = Directory('${baseDir.path}/dscan_processed');
-      if (!outputDir.existsSync()) outputDir.createSync(recursive: true);
-
-      final output = File(
-        '${outputDir.path}/scan_'
-        '${DateTime.now().microsecondsSinceEpoch}_$index.jpg',
-      );
       await output.writeAsBytes(result, flush: true);
       return output.path;
     } catch (e) {
@@ -124,13 +165,13 @@ Uint8List _processImageBytes(
       image = img.copyResize(
         image,
         width: maxDimension,
-        interpolation: img.Interpolation.average,
+        interpolation: img.Interpolation.linear,
       );
     } else {
       image = img.copyResize(
         image,
         height: maxDimension,
-        interpolation: img.Interpolation.average,
+        interpolation: img.Interpolation.linear,
       );
     }
   }

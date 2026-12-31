@@ -8,28 +8,34 @@ import 'package:pdf/widgets.dart' as pw;
 
 class PdfService {
   Future<File?> buildPdf(String name, List<String> imagePaths) async {
-    final pdf = pw.Document();
-    var added = 0;
-
+    final pages = <pw.MemoryImage>[];
     for (final path in imagePaths) {
       try {
         final file = File(path);
         if (!file.existsSync()) continue;
-        final image = pw.MemoryImage(file.readAsBytesSync());
-        pdf.addPage(
-          pw.Page(
-            pageFormat: _pageFormatFor(image),
-            margin: pw.EdgeInsets.zero,
-            build: (context) => pw.Image(image, fit: pw.BoxFit.fill),
-          ),
-        );
-        added++;
+        pages.add(pw.MemoryImage(file.readAsBytesSync()));
       } catch (e) {
         ConfigGeneral.logger.w('Skipped page for PDF: $path ($e)');
       }
     }
 
-    if (added == 0) return null;
+    if (pages.isEmpty) return null;
+
+    // Use one uniform page size for every page in the PDF so parent and child
+    // scans line up vertically instead of each page using its own image size.
+    final pageFormat = _pageFormatFor(pages.first);
+    final pdf = pw.Document();
+    for (final image in pages) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: pageFormat,
+          margin: pw.EdgeInsets.zero,
+          build: (context) => pw.Center(
+            child: pw.Image(image, fit: pw.BoxFit.contain),
+          ),
+        ),
+      );
+    }
 
     final baseDir = await getApplicationDocumentsDirectory();
     final scanDir = Directory(
@@ -43,7 +49,9 @@ class PdfService {
     );
     await outFile.writeAsBytes(await pdf.save());
 
-    ConfigGeneral.logger.d('PDF created with $added page(s): ${outFile.path}');
+    ConfigGeneral.logger.d(
+      'PDF created with ${pages.length} page(s): ${outFile.path}',
+    );
     return outFile;
   }
 

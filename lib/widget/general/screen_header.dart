@@ -55,7 +55,7 @@ class ScreenHeader extends StatelessWidget {
                     border: Border.all(color: cs.outlineVariant),
                   ),
                   child: Text(
-                    'v1.1.2',
+                    'v1.1.5',
                     style: textTheme.labelSmall?.copyWith(
                       color: cs.onSurfaceVariant,
                       fontFeatures: const [FontFeature.tabularFigures()],
